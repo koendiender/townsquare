@@ -11,7 +11,8 @@
           you: session.sessionId && player.id && player.id === session.playerId,
           'vote-yes': session.votes[index],
           'vote-lock': voteLocked,
-          speaking: isSpeaking
+          speaking: isSpeaking,
+          waking: $store.state.game.wakingPlayers.includes(index)
         },
         player.role.team
       ]"
@@ -59,13 +60,13 @@
           icon="comments"
           class="room"
           :style="{ color: roomColor }"
-          title="In a private conversation"
+          :title="$t('In a private conversation')"
         />
         <font-awesome-icon
           v-if="isVoiceMuted"
           icon="microphone-slash"
           class="muted"
-          title="Muted by the Storyteller"
+          :title="$t('Muted by the Storyteller')"
         />
       </div>
 
@@ -74,40 +75,57 @@
         <font-awesome-icon
           icon="hand-paper"
           class="vote"
-          title="Hand UP"
+          :title="$t('Hand UP')"
           @click="vote()"
         />
         <font-awesome-icon
           icon="times"
           class="vote"
-          title="Hand DOWN"
+          :title="$t('Hand DOWN')"
           @click="vote()"
         />
         <font-awesome-icon
           icon="times-circle"
           class="cancel"
-          title="Cancel"
+          :title="$t('Cancel')"
           @click="cancel()"
         />
         <font-awesome-icon
           icon="exchange-alt"
           class="swap"
           @click="swapPlayer(player)"
-          title="Swap seats with this player"
+          :title="$t('Swap seats with this player')"
         />
         <font-awesome-icon
           icon="redo-alt"
           class="move"
           @click="movePlayer(player)"
-          title="Move player to this seat"
+          :title="$t('Move player to this seat')"
         />
         <font-awesome-icon
           icon="hand-point-right"
           class="nominate"
           @click="nominatePlayer(player)"
-          title="Nominate this player"
+          :title="$t('Nominate this player')"
         />
       </div>
+
+      <!-- Private note -->
+      <font-awesome-icon
+        v-if="note"
+        icon="sticky-note"
+        class="note"
+        :title="note"
+        @click="editNote"
+      />
+
+      <!-- Ready check -->
+      <font-awesome-icon
+        v-if="isReady"
+        icon="check"
+        class="ready"
+        :title="$t('Ready')"
+      />
 
       <!-- Claimed seat icon -->
       <font-awesome-icon
@@ -123,7 +141,7 @@
         class="has-vote"
         v-if="player.isDead && !player.isVoteless"
         @click="updatePlayer('isVoteless', true)"
-        title="Ghost vote"
+        :title="$t('Ghost vote')"
       />
 
       <!-- On block icon -->
@@ -151,35 +169,39 @@
               (session.isSpectator && player.id === session.playerId)
             "
           >
-            <font-awesome-icon icon="venus-mars" />Change Pronouns
+            <font-awesome-icon icon="venus-mars" />{{ $t("Change Pronouns") }}
           </li>
           <template v-if="!session.isSpectator">
             <li @click="changeName">
-              <font-awesome-icon icon="user-edit" />Rename
+              <font-awesome-icon icon="user-edit" />{{ $t("Rename") }}
             </li>
             <li @click="movePlayer()" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="redo-alt" />
-              Move player
+              {{ $t("Move player") }}
             </li>
             <li @click="swapPlayer()" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="exchange-alt" />
-              Swap seats
+              {{ $t("Swap seats") }}
             </li>
             <li @click="removePlayer" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="times-circle" />
-              Remove
+              {{ $t("Remove") }}
             </li>
             <li
               @click="updatePlayer('id', '', true)"
               v-if="player.id && session.sessionId"
             >
               <font-awesome-icon icon="chair" />
-              Empty seat
+              {{ $t("Empty seat") }}
+            </li>
+            <li @click="showInfo">
+              <font-awesome-icon icon="eye" />
+              {{ $t("Show info") }}
             </li>
             <template v-if="!session.nomination">
               <li @click="nominatePlayer()">
                 <font-awesome-icon icon="hand-point-right" />
-                Nomination
+                {{ $t("Nomination") }}
               </li>
             </template>
           </template>
@@ -191,7 +213,9 @@
             >
               <font-awesome-icon icon="user-secret" />
               {{
-                session.isSpectator ? "Ask to talk privately" : "Talk privately"
+                session.isSpectator
+                  ? $t("Ask to talk privately")
+                  : $t("Talk privately")
               }}
             </li>
             <li
@@ -199,25 +223,25 @@
               @click="joinConversation"
             >
               <font-awesome-icon icon="headphones" />
-              Join conversation
+              {{ $t("Join conversation") }}
             </li>
             <li v-if="!session.isSpectator && room" @click="sendToTown">
               <font-awesome-icon icon="door-open" />
-              Send to town square
+              {{ $t("Send to town square") }}
             </li>
             <li v-if="voiceRules.canMessage(myId, player.id)" @click="openChat">
               <font-awesome-icon icon="envelope" />
-              Send message
+              {{ $t("Send message") }}
             </li>
             <li v-if="!session.isSpectator" @click="toggleVoiceMute">
               <font-awesome-icon
                 :icon="isVoiceMuted ? 'microphone' : 'microphone-slash'"
               />
-              {{ isVoiceMuted ? "Allow to talk" : "Mute player" }}
+              {{ isVoiceMuted ? $t("Allow to talk") : $t("Mute player") }}
             </li>
             <li v-if="voice.isJoined" class="volume" @click.stop>
               <font-awesome-icon icon="volume-up" />
-              Volume
+              {{ $t("Volume") }}
               <font-awesome-icon
                 icon="minus-circle"
                 @click.stop="changeVolume(-0.25)"
@@ -229,17 +253,29 @@
               />
             </li>
           </template>
+          <li @click="editNote">
+            <font-awesome-icon icon="pen" />
+            {{ note ? $t("Edit my note") : $t("Add a note") }}
+          </li>
+          <li v-if="canRequestNomination" @click="requestNomination">
+            <font-awesome-icon icon="hand-point-right" />
+            {{
+              player.role.team === "traveler"
+                ? $t("Call for exile")
+                : $t("Nominate")
+            }}
+          </li>
           <li
             @click="claimSeat"
             v-if="session.isSpectator"
             :class="{ disabled: player.id && player.id !== session.playerId }"
           >
             <font-awesome-icon icon="chair" />
-            <template v-if="!player.id"> Claim seat </template>
+            <template v-if="!player.id"> {{ $t("Claim seat") }} </template>
             <template v-else-if="player.id === session.playerId">
-              Vacate seat
+              {{ $t("Vacate seat") }}
             </template>
-            <template v-else> Seat occupied</template>
+            <template v-else> {{ $t("Seat occupied") }}</template>
           </li>
         </ul>
       </transition>
@@ -256,15 +292,7 @@
         <span
           class="icon"
           :style="{
-            backgroundImage: `url(${
-              reminder.image && grimoire.isImageOptIn
-                ? reminder.image
-                : require(
-                    '../assets/icons/' +
-                      (reminder.imageAlt || reminder.role) +
-                      '.png'
-                  )
-            })`
+            backgroundImage: `url(${$tokenImage(reminder)})`
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>
@@ -342,6 +370,41 @@ export default {
     index: function () {
       return this.players.indexOf(this.player);
     },
+    isReady() {
+      const { readyCheck } = this.session;
+      return (
+        !this.session.isSpectator &&
+        !!readyCheck &&
+        !!this.player.id &&
+        readyCheck.readyIds.includes(this.player.id)
+      );
+    },
+    note() {
+      return this.$store.state.profile.playerNotes[this.player.name] || "";
+    },
+    mySeat() {
+      return this.players.findIndex(
+        p => p.id && p.id === this.session.playerId
+      );
+    },
+    /**
+     * Players in a live session can ask the Storyteller to start a
+     * nomination (or an exile) during the day.
+     */
+    canRequestNomination() {
+      const me = this.players[this.mySeat];
+      if (!this.session.isSpectator || !this.session.sessionId || !me) {
+        return false;
+      }
+      const isExile = this.player.role.team === "traveler";
+      return (
+        this.mySeat !== this.index &&
+        !this.grimoire.isNight &&
+        !this.session.nomination &&
+        !this.$store.state.game.pendingNomination &&
+        (!me.isDead || isExile)
+      );
+    },
     voteLocked: function () {
       const session = this.session;
       const players = this.players.length;
@@ -373,7 +436,7 @@ export default {
     changePronouns() {
       if (this.session.isSpectator && this.player.id !== this.session.playerId)
         return;
-      const pronouns = prompt("Player pronouns", this.player.pronouns);
+      const pronouns = prompt(this.$t("Player pronouns"), this.player.pronouns);
       //Only update pronouns if not null (prompt was not cancelled)
       if (pronouns !== null) {
         this.updatePlayer("pronouns", pronouns, true);
@@ -404,7 +467,8 @@ export default {
     },
     changeName() {
       if (this.session.isSpectator) return;
-      const name = prompt("Player name", this.player.name) || this.player.name;
+      const name =
+        prompt(this.$t("Player name"), this.player.name) || this.player.name;
       this.updatePlayer("name", name, true);
     },
     removeReminder(reminder) {
@@ -416,7 +480,11 @@ export default {
       if (
         this.session.isSpectator &&
         property !== "reminders" &&
-        property !== "pronouns"
+        property !== "pronouns" &&
+        !(
+          this.session.isCoStoryteller &&
+          ["isDead", "isVoteless"].includes(property)
+        )
       )
         return;
       this.$store.commit("players/update", {
@@ -446,6 +514,52 @@ export default {
     },
     cancel() {
       this.$emit("trigger", ["cancel"]);
+    },
+    editNote() {
+      this.isMenuOpen = false;
+      const note = prompt(
+        this.$t("Your private note on {name} (only you see it)", {
+          name: this.player.name
+        }),
+        this.note
+      );
+      if (note !== null) {
+        this.$store.commit("profile/setPlayerNote", {
+          name: this.player.name,
+          note: note.trim()
+        });
+      }
+    },
+    showInfo() {
+      this.isMenuOpen = false;
+      if (this.session.isSpectator) return;
+      this.$store.commit("game/setInfoDraft", {
+        target: this.index,
+        preset: "youare"
+      });
+      this.$store.commit("toggleModal", "infoCard");
+    },
+    requestNomination() {
+      this.isMenuOpen = false;
+      if (!this.canRequestNomination) return;
+      const nomination = [this.mySeat, this.index];
+      this.$store.commit("game/setPendingNomination", nomination);
+      this.$store.$session.requestNomination(nomination);
+      this.$store.commit(
+        "voice/addNotice",
+        this.$t("You asked the Storyteller to start your nomination.")
+      );
+      // stop waiting if the Storyteller doesn't answer
+      setTimeout(() => {
+        const pending = this.$store.state.game.pendingNomination;
+        if (
+          pending &&
+          pending[0] === nomination[0] &&
+          pending[1] === nomination[1]
+        ) {
+          this.$store.commit("game/setPendingNomination", null);
+        }
+      }, 60 * 1000);
     },
     claimSeat() {
       this.isMenuOpen = false;
@@ -909,6 +1023,44 @@ li.move:not(.from) .player .overlay svg.move {
     box-shadow:
       0 0 0 4px #3ddc84,
       0 0 20px 4px #3ddc84;
+  }
+}
+
+// answered the ready check
+.player > .ready {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  color: #3ddc84;
+  font-size: 150%;
+  filter: drop-shadow(0 0 3px black);
+}
+
+// private note
+.player > .note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  color: #ffe680;
+  cursor: pointer;
+  filter: drop-shadow(0 0 3px black);
+}
+
+// the player wakes in the current step of the night helper
+.player.waking .life {
+  box-shadow:
+    0 0 0 4px #ffd84a,
+    0 0 25px 6px #ffd84a;
+  animation: waking 1.2s infinite alternate;
+}
+@keyframes waking {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.25);
   }
 }
 

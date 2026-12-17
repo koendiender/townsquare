@@ -74,6 +74,28 @@ module.exports = store => {
   } catch (e) {
     console.warn("couldn't load voice settings", e);
   }
+  /**** Game: day counter and log *****/
+  try {
+    const game = JSON.parse(localStorage.getItem("game") || "{}");
+    if (game.day) store.commit("game/setDay", game.day);
+    if (game.log) store.commit("game/setLog", game.log);
+    store.commit(
+      "game/setHistory",
+      JSON.parse(localStorage.getItem("history") || "[]")
+    );
+  } catch (e) {
+    console.warn("couldn't load the game log", e);
+  }
+  /**** Profile and private notes *****/
+  try {
+    const profile = JSON.parse(localStorage.getItem("profile") || "{}");
+    store.commit("profile/setProfile", profile);
+    store.commit("profile/setNotes", profile.notes);
+    store.commit("profile/setPlayerNotes", profile.playerNotes);
+    store.commit("profile/setScripts", profile.scripts);
+  } catch (e) {
+    console.warn("couldn't load the profile", e);
+  }
   /**** Session related data *****/
   if (localStorage.getItem("playerId")) {
     store.commit("session/setPlayerId", localStorage.getItem("playerId"));
@@ -206,6 +228,30 @@ module.exports = store => {
             isMicOn: state.voice.isMicOn
           })
         );
+        break;
+      case "game/setDay":
+      case "game/addLog":
+      case "game/removeLog":
+      case "game/setLog":
+      case "game/reset":
+        localStorage.setItem(
+          "game",
+          JSON.stringify({ day: state.game.day, log: state.game.log })
+        );
+        break;
+      case "game/saveToHistory":
+      case "game/removeFromHistory":
+      case "game/setHistory":
+        localStorage.setItem("history", JSON.stringify(state.game.history));
+        break;
+      case "profile/setProfile":
+      case "profile/setNotes":
+      case "profile/setPlayerNote":
+      case "profile/setPlayerNotes":
+      case "profile/clearNotes":
+      case "profile/saveScript":
+      case "profile/removeScript":
+        localStorage.setItem("profile", JSON.stringify(state.profile));
         break;
       case "session/setPlayerId":
         if (payload) {

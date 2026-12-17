@@ -36,6 +36,19 @@
     <VoteHistoryModal />
     <GameStateModal />
     <VoiceSettingsModal />
+    <TimerModal />
+    <GameLogModal />
+    <GameTimer />
+    <InfoCardModal />
+    <NightHelper />
+    <InfoCard />
+    <EndGameModal />
+    <RevealModal />
+    <HistoryModal />
+    <NotesModal />
+    <ProfileModal />
+    <PublicGamesModal />
+    <ParticipantsModal />
     <VoiceBar />
     <ChatPanel />
     <VoiceNotices />
@@ -64,9 +77,35 @@ import VoiceSettingsModal from "@/components/modals/VoiceSettingsModal";
 import VoiceBar from "@/components/voice/VoiceBar";
 import ChatPanel from "@/components/voice/ChatPanel";
 import VoiceNotices from "@/components/voice/VoiceNotices";
+import TimerModal from "@/components/modals/TimerModal";
+import GameLogModal from "@/components/modals/GameLogModal";
+import GameTimer from "@/components/GameTimer";
+import InfoCardModal from "@/components/modals/InfoCardModal";
+import NightHelper from "@/components/NightHelper";
+import InfoCard from "@/components/InfoCard";
+import EndGameModal from "@/components/modals/EndGameModal";
+import RevealModal from "@/components/modals/RevealModal";
+import HistoryModal from "@/components/modals/HistoryModal";
+import NotesModal from "@/components/modals/NotesModal";
+import ProfileModal from "@/components/modals/ProfileModal";
+import PublicGamesModal from "@/components/modals/PublicGamesModal";
+import ParticipantsModal from "@/components/modals/ParticipantsModal";
 
 export default {
   components: {
+    TimerModal,
+    GameLogModal,
+    GameTimer,
+    InfoCardModal,
+    NightHelper,
+    InfoCard,
+    EndGameModal,
+    RevealModal,
+    HistoryModal,
+    NotesModal,
+    ProfileModal,
+    PublicGamesModal,
+    ParticipantsModal,
     VoiceSettingsModal,
     VoiceBar,
     ChatPanel,
@@ -123,6 +162,9 @@ export default {
           break;
         case "n":
           this.$store.commit("toggleModal", "nightOrder");
+          break;
+        case "l":
+          this.$store.commit("toggleModal", "gameLog");
           break;
         case "e":
           if (this.session.isSpectator) return;

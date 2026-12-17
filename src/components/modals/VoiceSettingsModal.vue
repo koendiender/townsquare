@@ -4,79 +4,84 @@
     v-if="modals.voiceSettings"
     @close="toggleModal('voiceSettings')"
   >
-    <h3>Voice &amp; Video</h3>
+    <h3>{{ $t("Voice & Video") }}</h3>
     <ul class="settings">
       <li>
-        <label for="voice-mic">Microphone</label>
+        <label for="voice-mic">{{ $t("Microphone") }}</label>
         <select
           id="voice-mic"
           :value="voice.devices.audioInput"
           @change="setDevice('audioInput', $event.target.value)"
           @keyup.stop
         >
-          <option value="">Default</option>
+          <option value="">{{ $t("Default") }}</option>
           <option
             v-for="device in devices.audioinput"
             :key="device.deviceId"
             :value="device.deviceId"
           >
-            {{ device.label || "Microphone" }}
+            {{ device.label || $t("Microphone") }}
           </option>
         </select>
       </li>
       <li v-if="voice.isJoined">
-        <label>Level</label>
+        <label>{{ $t("Level") }}</label>
         <div class="meter">
           <div class="level" :style="{ width: micLevel * 100 + '%' }"></div>
         </div>
       </li>
       <li>
-        <label for="voice-cam">Camera</label>
+        <label for="voice-cam">{{ $t("Camera") }}</label>
         <select
           id="voice-cam"
           :value="voice.devices.videoInput"
           @change="setDevice('videoInput', $event.target.value)"
           @keyup.stop
         >
-          <option value="">Default</option>
+          <option value="">{{ $t("Default") }}</option>
           <option
             v-for="device in devices.videoinput"
             :key="device.deviceId"
             :value="device.deviceId"
           >
-            {{ device.label || "Camera" }}
+            {{ device.label || $t("Camera") }}
           </option>
         </select>
       </li>
       <li v-if="canChooseOutput">
-        <label for="voice-speaker">Speaker</label>
+        <label for="voice-speaker">{{ $t("Speaker") }}</label>
         <select
           id="voice-speaker"
           :value="voice.devices.audioOutput"
           @change="setDevice('audioOutput', $event.target.value)"
           @keyup.stop
         >
-          <option value="">Default</option>
+          <option value="">{{ $t("Default") }}</option>
           <option
             v-for="device in devices.audiooutput"
             :key="device.deviceId"
             :value="device.deviceId"
           >
-            {{ device.label || "Speaker" }}
+            {{ device.label || $t("Speaker") }}
           </option>
         </select>
       </li>
       <li class="toggle" @click="togglePushToTalk">
-        <label>Push to talk <small>(hold the space bar)</small></label>
+        <label
+          >{{ $t("Push to talk") }}
+          <small>{{ $t("(hold the space bar)") }}</small></label
+        >
         <font-awesome-icon
           :icon="['fas', voice.isPushToTalk ? 'check-square' : 'square']"
         />
       </li>
     </ul>
     <p class="hint">
-      Voice and video connect you directly to the other people in this session.
-      Use headphones to avoid echo. Device names show once you have allowed
-      access to your microphone or camera.
+      {{
+        $t(
+          "Voice and video connect you directly to the other people in this session. Use headphones to avoid echo. Device names show once you have allowed access to your microphone or camera."
+        )
+      }}
     </p>
   </Modal>
 </template>

@@ -8,14 +8,57 @@
       >
         <font-awesome-icon icon="user-secret" />
         <span>
-          <strong>{{ nameOf(invite.from) }}</strong> wants to talk privately
+          <strong>{{ nameOf(invite.from) }}</strong>
+          {{ $t("wants to talk privately") }}
         </span>
         <button class="accept" @click="$store.$voice.acceptInvite(invite.from)">
-          Accept
+          {{ $t("Accept") }}
         </button>
         <button @click="$store.$voice.declineInvite(invite.from)">
-          Decline
+          {{ $t("Decline") }}
         </button>
+      </div>
+      <div
+        class="notice invite ready-check"
+        v-if="
+          session.isSpectator &&
+          session.readyCheck &&
+          !session.isReady &&
+          isSeated
+        "
+        key="ready-check"
+      >
+        <font-awesome-icon icon="check" />
+        <span>{{ $t("The Storyteller asks if you're ready.") }}</span>
+        <button
+          class="accept"
+          @click="
+            $store.commit('session/setReady', { id: session.readyCheck.id })
+          "
+        >
+          {{ $t("I'm ready") }}
+        </button>
+      </div>
+      <div
+        class="notice invite nomination"
+        v-for="request in nominationRequests"
+        :key="'nomination' + request.id"
+      >
+        <font-awesome-icon icon="hand-point-right" />
+        <span>
+          <strong>{{ request.nominatorName }}</strong>
+          {{ request.isExile ? $t("calls for the exile of") : "nominates" }}
+          <strong>{{ request.nomineeName }}</strong>
+          <small v-if="request.warning"><br />{{ request.warning }}</small>
+        </span>
+        <button
+          class="accept"
+          :disabled="!!session.nomination"
+          @click="acceptNomination(request)"
+        >
+          {{ $t("Start") }}
+        </button>
+        <button @click="declineNomination(request)">{{ $t("Decline") }}</button>
       </div>
       <div
         class="notice"
@@ -37,7 +80,61 @@ const NOTICE_DURATION = 5000;
 export default {
   computed: {
     ...mapState(["session", "voice"]),
-    ...mapGetters("voice", ["nameOf"])
+    ...mapGetters("voice", ["nameOf"]),
+    ...mapGetters("game", ["nominationsToday"]),
+    isSeated() {
+      return this.$store.state.players.players.some(
+        player => player.id && player.id === this.session.playerId
+      );
+    },
+    nominationRequests() {
+      if (this.session.isSpectator) return [];
+      const { players } = this.$store.state.players;
+      const { nominators, nominees } = this.nominationsToday;
+      return this.$store.state.game.nominationRequests
+        .filter(
+          ({ nominator, nominee }) => players[nominator] && players[nominee]
+        )
+        .map(request => {
+          const nominator = players[request.nominator];
+          const nominee = players[request.nominee];
+          const isExile = nominee.role.team === "traveler";
+          let warning = "";
+          if (!isExile && nominators.includes(nominator.name)) {
+            warning = this.$t("{name} already nominated today.", {
+              name: nominator.name
+            });
+          } else if (!isExile && nominees.includes(nominee.name)) {
+            warning = this.$t("{name} was already nominated today.", {
+              name: nominee.name
+            });
+          } else if (!isExile && nominator.isDead) {
+            warning = this.$t("{name} is dead.", { name: nominator.name });
+          }
+          return {
+            ...request,
+            isExile,
+            warning,
+            nominatorName: nominator.name,
+            nomineeName: nominee.name,
+            playerId: nominator.id
+          };
+        });
+    }
+  },
+  methods: {
+    acceptNomination(request) {
+      if (this.session.nomination) return;
+      this.$store.commit("session/nomination", {
+        nomination: [request.nominator, request.nominee]
+      });
+      this.$store.$session.replyNomination(request.playerId, true);
+      this.$store.commit("game/removeNominationRequest", request.id);
+    },
+    declineNomination(request) {
+      this.$store.$session.replyNomination(request.playerId, false);
+      this.$store.commit("game/removeNominationRequest", request.id);
+    }
   },
   watch: {
     "voice.notices"(notices, previous = []) {

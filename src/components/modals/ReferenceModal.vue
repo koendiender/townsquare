@@ -8,12 +8,12 @@
       @click="toggleModal('nightOrder')"
       icon="cloud-moon"
       class="toggle"
-      title="Show Night Order"
+      :title="$t('Show Night Order')"
     />
     <h3>
-      Character Reference
+      {{ $t("Character Reference") }}
       <font-awesome-icon icon="address-card" />
-      {{ edition.name || "Custom Script" }}
+      {{ edition.name || $t("Custom Script") }}
     </h3>
     <div
       v-for="(teamRoles, team) in rolesGrouped"
@@ -29,15 +29,7 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
-                role.image && grimoire.isImageOptIn
-                  ? role.image
-                  : require(
-                      '../../assets/icons/' +
-                        (role.imageAlt || role.id) +
-                        '.png'
-                    )
-              })`
+              backgroundImage: `url(${$tokenImage(role)})`
             }"
           ></span>
           <div class="role">
@@ -55,24 +47,20 @@
 
     <div class="team jinxed" v-if="jinxed.length">
       <aside>
-        <h4>Jinxed</h4>
+        <h4>{{ $t("Jinxed") }}</h4>
       </aside>
       <ul>
         <li v-for="(jinx, index) in jinxed" :key="index">
           <span
             class="icon"
             :style="{
-              backgroundImage: `url(${require(
-                '../../assets/icons/' + jinx.first.id + '.png'
-              )})`
+              backgroundImage: `url(${$icon(jinx.first.id)})`
             }"
           ></span>
           <span
             class="icon"
             :style="{
-              backgroundImage: `url(${require(
-                '../../assets/icons/' + jinx.second.id + '.png'
-              )})`
+              backgroundImage: `url(${$icon(jinx.second.id)})`
             }"
           ></span>
           <div class="role">
@@ -128,6 +116,13 @@ export default {
         rolesGrouped[role.team].push(role);
       });
       delete rolesGrouped["traveler"];
+      // Fabled and Loric in play
+      this.$store.state.players.fabled.forEach(role => {
+        if (!rolesGrouped[role.team]) {
+          rolesGrouped[role.team] = [];
+        }
+        rolesGrouped[role.team].push(role);
+      });
       return rolesGrouped;
     },
     playersByRole: function () {
@@ -201,6 +196,23 @@ h3 {
   }
   aside {
     background: linear-gradient(-90deg, $demon, transparent);
+  }
+}
+
+.fabled {
+  .name {
+    color: $fabled;
+  }
+  aside {
+    background: linear-gradient(-90deg, $fabled, transparent);
+  }
+}
+.loric {
+  .name {
+    color: $loric;
+  }
+  aside {
+    background: linear-gradient(-90deg, $loric, transparent);
   }
 }
 

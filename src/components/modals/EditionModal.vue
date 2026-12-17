@@ -1,7 +1,7 @@
 <template>
   <Modal class="editions" v-if="modals.edition" @close="toggleModal('edition')">
     <div v-if="!isCustom">
-      <h3>Select an edition:</h3>
+      <h3>{{ $t("Select an edition:") }}</h3>
       <ul class="editions">
         <li
           v-for="edition in editions"
@@ -24,29 +24,64 @@
             backgroundImage: `url(${require('../../assets/editions/custom.png')})`
           }"
         >
-          Custom Script / Characters
+          {{ $t("Custom Script / Characters") }}
         </li>
       </ul>
     </div>
     <div class="custom" v-else>
-      <h3>Load custom script / characters</h3>
-      To play with a custom script, you need to select the characters you want
-      to play with in the official
-      <a href="https://script.bloodontheclocktower.com/" target="_blank"
-        >Script Tool</a
-      >
-      and then upload the generated "custom-list.json" either directly here or
-      provide a URL to such a hosted JSON file.<br />
+      <h3>{{ $t("Load custom script / characters") }}</h3>
+      {{
+        $t(
+          "To play with a custom script, you need to select the characters you want to play with in the official"
+        )
+      }}
+      <a href="https://script.bloodontheclocktower.com/" target="_blank">{{
+        $t("Script Tool")
+      }}</a>
+      {{
+        $t(
+          'and then upload the generated "custom-list.json" either directly here or provide a URL to such a hosted JSON file.'
+        )
+      }}<br />
       <br />
-      To play with custom characters, please read
+      {{ $t("To play with custom characters, please read") }}
       <a
         href="https://github.com/bra1n/townsquare#custom-characters"
         target="_blank"
-        >the documentation</a
+        >{{ $t("the documentation") }}</a
       >
-      on how to write a custom character definition file.
-      <b>Only load custom JSON files from sources that you trust!</b>
-      <h3>Some popular custom scripts:</h3>
+      {{ $t("on how to write a custom character definition file.") }}
+      <b>{{
+        $t("Only load custom JSON files from sources that you trust!")
+      }}</b>
+      <template v-if="profile.scripts.length">
+        <h3>{{ $t("My scripts") }}</h3>
+        <input
+          v-if="profile.scripts.length > 5"
+          class="search"
+          v-model="search"
+          :placeholder="$t('Search by name or author')"
+        />
+        <ul class="my-scripts">
+          <li v-for="item in myScripts" :key="item.index">
+            <span class="name" @click="parseRoles(item.script.roles, false)">
+              {{ item.script.name || $t("Unnamed script") }}
+              <em v-if="item.script.author">
+                {{ $t("by ") }}{{ item.script.author }}
+              </em>
+              <small>
+                · {{ $t("{count} characters", { count: item.count }) }}
+              </small>
+            </span>
+            <font-awesome-icon
+              icon="times-circle"
+              :title="$t('Remove from my scripts')"
+              @click="removeScript(item.index)"
+            />
+          </li>
+        </ul>
+      </template>
+      <h3>{{ $t("Some popular custom scripts:") }}</h3>
       <ul class="scripts">
         <li
           v-for="(script, index) in scripts"
@@ -64,16 +99,17 @@
       />
       <div class="button-group">
         <div class="button" @click="openUpload">
-          <font-awesome-icon icon="file-upload" /> Upload JSON
+          <font-awesome-icon icon="file-upload" /> {{ $t("Upload JSON") }}
         </div>
         <div class="button" @click="promptURL">
-          <font-awesome-icon icon="link" /> Enter URL
+          <font-awesome-icon icon="link" /> {{ $t("Enter URL") }}
         </div>
         <div class="button" @click="readFromClipboard">
-          <font-awesome-icon icon="clipboard" /> Use JSON from Clipboard
+          <font-awesome-icon icon="clipboard" />
+          {{ $t("Use JSON from Clipboard") }}
         </div>
         <div class="button" @click="isCustom = false">
-          <font-awesome-icon icon="undo" /> Back
+          <font-awesome-icon icon="undo" /> {{ $t("Back") }}
         </div>
       </div>
     </div>
@@ -93,6 +129,7 @@ export default {
     return {
       editions: editionJSON,
       isCustom: false,
+      search: "",
       scripts: [
         [
           "Deadly Penance Day",
@@ -121,7 +158,24 @@ export default {
       ]
     };
   },
-  computed: mapState(["modals"]),
+  computed: {
+    ...mapState(["modals", "profile"]),
+    myScripts() {
+      const search = this.search.trim().toLowerCase();
+      return this.profile.scripts
+        .map((script, index) => ({
+          script,
+          index,
+          count: script.roles.filter(role => (role.id || role) !== "_meta")
+            .length
+        }))
+        .filter(
+          ({ script }) =>
+            !search ||
+            `${script.name} ${script.author}`.toLowerCase().includes(search)
+        );
+    }
+  },
   methods: {
     openUpload() {
       this.$refs.upload.click();
@@ -135,7 +189,7 @@ export default {
             const roles = JSON.parse(reader.result);
             this.parseRoles(roles);
           } catch (e) {
-            alert("Error reading custom script: " + e.message);
+            alert(this.$t("Error reading custom script: ") + e.message);
           }
           this.$refs.upload.value = "";
         });
@@ -143,7 +197,7 @@ export default {
       }
     },
     promptURL() {
-      const url = prompt("Enter URL to a custom-script.json file");
+      const url = prompt(this.$t("Enter URL to a custom-script.json file"));
       if (url) {
         this.handleURL(url);
       }
@@ -155,7 +209,7 @@ export default {
           const script = await res.json();
           this.parseRoles(script);
         } catch (e) {
-          alert("Error loading custom script: " + e.message);
+          alert(this.$t("Error loading custom script: ") + e.message);
         }
       }
     },
@@ -165,11 +219,15 @@ export default {
         const roles = JSON.parse(text);
         this.parseRoles(roles);
       } catch (e) {
-        alert("Error reading custom script: " + e.message);
+        alert(this.$t("Error reading custom script: ") + e.message);
       }
     },
-    parseRoles(roles) {
-      if (!roles || !roles.length) return;
+    removeScript(index) {
+      this.$store.commit("profile/removeScript", index);
+    },
+    parseRoles(roles, save = true) {
+      if (!Array.isArray(roles) || !roles.length) return;
+      const original = roles;
       roles = roles.map(role =>
         typeof role === "string" ? { id: role } : role
       );
@@ -177,6 +235,13 @@ export default {
       let meta = {};
       if (metaIndex > -1) {
         meta = roles.splice(metaIndex, 1).pop();
+      }
+      if (save) {
+        this.$store.commit("profile/saveScript", {
+          name: meta.name,
+          author: meta.author,
+          roles: original
+        });
       }
       this.$store.commit("setCustomRoles", roles);
       this.$store.commit(
@@ -228,6 +293,49 @@ ul.editions .edition {
   text-align: center;
   input[type="file"] {
     display: none;
+  }
+  .search {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: white;
+    border-radius: 5px;
+    padding: 5px 8px;
+    width: 50%;
+  }
+  .my-scripts {
+    list-style-type: none;
+    width: 50%;
+    margin: 10px auto;
+    text-align: left;
+    max-height: 30vh;
+    overflow-y: auto;
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 0;
+    }
+    .name {
+      cursor: pointer;
+      font-size: 120%;
+      &:hover {
+        color: red;
+      }
+    }
+    em,
+    small {
+      opacity: 0.7;
+      font-size: 80%;
+    }
+    svg {
+      cursor: pointer;
+      opacity: 0.6;
+      &:hover {
+        opacity: 1;
+        color: red;
+      }
+    }
   }
   .scripts {
     list-style-type: disc;

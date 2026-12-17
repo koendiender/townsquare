@@ -1,4 +1,5 @@
 import VoiceChat from "./voice";
+import { t } from "../i18n";
 
 class LiveSession {
   constructor(store) {
@@ -19,6 +20,7 @@ class LiveSession {
     this._reconnectTimer = null;
     this._players = {}; // map of players connected to a session
     this._pings = {}; // map of player IDs to ping
+    this._profiles = {}; // map of player IDs to profile names
     this._voice = new VoiceChat(store, this);
     // reconnect to previous session
     if (this._store.state.session.sessionId) {
@@ -134,6 +136,7 @@ class LiveSession {
    */
   _ping() {
     this._handlePing();
+    this.sendListing();
     this._send("ping", [
       this._isSpectator
         ? this._store.state.session.playerId
@@ -188,6 +191,7 @@ class LiveSession {
           );
         }
         this._store.commit("session/nomination", { nomination: params });
+        if (params) this._store.commit("game/setPendingNomination", null);
         break;
       case "swap":
         if (!this._isSpectator) return;
@@ -244,6 +248,63 @@ class LiveSession {
       case "comms":
         if (!this._isSpectator) return;
         this._store.commit("voice/setComms", params);
+        break;
+      case "day":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setDay", params);
+        break;
+      case "log":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setLog", params);
+        break;
+      case "logAdd":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setLog", [
+          ...this._store.state.game.log,
+          params
+        ]);
+        break;
+      case "timer":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setTimer", params);
+        break;
+      case "nominate":
+        this._handleNominationRequest(params);
+        break;
+      case "nominationReply":
+        this._handleNominationReply(params);
+        break;
+      case "info":
+        this._handleInfo(params);
+        break;
+      case "infoSeen":
+        this._handleInfoSeen(params);
+        break;
+      case "profile":
+        this._handleProfile(params);
+        break;
+      case "readyCheck":
+        if (!this._isSpectator) return;
+        this._store.commit("session/setReadyCheck", params);
+        break;
+      case "ready":
+        if (this._isSpectator || !params) return;
+        this._store.commit("session/setReady", params);
+        break;
+      case "coStoryteller":
+        if (!this._isSpectator) return;
+        this._store.commit("session/setIsCoStoryteller", params);
+        if (!params) this._clearGrimoire();
+        break;
+      case "grimoire":
+        this._handleGrimoire(params);
+        break;
+      case "coEdit":
+        this._handleCoEdit(params);
+        break;
+      case "gameOver":
+        if (!this._isSpectator) return;
+        this._handleGameOver(params);
         break;
     }
   }
@@ -323,6 +384,10 @@ class LiveSession {
         markedPlayer: session.markedPlayer,
         comms: this._store.state.voice.comms,
         fabled: fabled.map(f => (f.isCustom ? f : { id: f.id })),
+        day: this._store.state.game.day,
+        log: this._store.getters["game/publicLog"],
+        timer: this._timerPayload(),
+        result: this._store.state.game.result,
         ...(session.nomination ? { votes: session.votes } : {})
       });
     }
@@ -347,7 +412,11 @@ class LiveSession {
       isVoteInProgress,
       markedPlayer,
       fabled,
-      comms
+      comms,
+      day,
+      log,
+      timer,
+      result
     } = data;
     const players = this._store.state.players.players;
     // adjust number of players
@@ -368,7 +437,12 @@ class LiveSession {
       ["name", "id", "isDead", "isVoteless", "pronouns"].forEach(property => {
         const value = state[property];
         if (player[property] !== value) {
-          this._store.commit("players/update", { player, property, value });
+          this._store.commit("players/update", {
+            player,
+            property,
+            value,
+            isFromSockets: true
+          });
         }
       });
       // roles are special, because of travelers
@@ -380,14 +454,16 @@ class LiveSession {
           this._store.commit("players/update", {
             player,
             property: "role",
-            value: role
+            value: role,
+            isFromSockets: true
           });
         }
       } else if (!roleId && player.role.team === "traveler") {
         this._store.commit("players/update", {
           player,
           property: "role",
-          value: {}
+          value: {},
+          isFromSockets: true
         });
       }
     });
@@ -403,6 +479,10 @@ class LiveSession {
       });
       this._store.commit("session/setMarkedPlayer", markedPlayer);
       this._store.commit("voice/setComms", comms);
+      this._store.commit("game/setDay", day);
+      this._store.commit("game/setLog", log);
+      this._store.commit("game/setTimer", timer);
+      this._handleGameOver(result);
       this._store.commit("players/setFabled", {
         fabled: fabled.map(f => this._store.state.fabled.get(f.id) || f)
       });
@@ -445,9 +525,10 @@ class LiveSession {
           }
         });
         alert(
-          `This session contains custom characters that can't be found. ` +
-            `Please load them before joining! ` +
-            `Missing roles: ${missing.join(", ")}`
+          t(
+            "This session contains custom characters that can't be found. Please load them before joining! Missing roles: {roles}",
+            { roles: missing.join(", ") }
+          )
         );
         this.disconnect();
         this._store.commit("toggleModal", "edition");
@@ -525,7 +606,8 @@ class LiveSession {
         this._store.commit("players/update", {
           player,
           property: "role",
-          value: {}
+          value: {},
+          isFromSockets: true
         });
       } else {
         // load role, first from session, the global, then fail gracefully
@@ -536,12 +618,18 @@ class LiveSession {
         this._store.commit("players/update", {
           player,
           property: "role",
-          value: role
+          value: role,
+          isFromSockets: true
         });
       }
     } else {
       // just update the player otherwise
-      this._store.commit("players/update", { player, property, value });
+      this._store.commit("players/update", {
+        player,
+        property,
+        value,
+        isFromSockets: true
+      });
     }
   }
 
@@ -624,6 +712,13 @@ class LiveSession {
       // ping to ST
       this._store.commit("session/setPing", parseInt(latency, 10));
     }
+    // keep the list of participants for the Storyteller's session tab
+    if (!this._isSpectator) {
+      const ids = Object.keys(this._players).sort();
+      if (ids.join() !== this._store.state.session.participants.join()) {
+        this._store.commit("session/setParticipants", ids);
+      }
+    }
     // update player count
     if (!this._isSpectator || playerIdOrCount) {
       this._store.commit(
@@ -657,6 +752,56 @@ class LiveSession {
     const players = this._store.state.players.players;
     if (players.length > seat && (seat < 0 || !players[seat].id)) {
       this._send("claim", [seat, this._store.state.session.playerId]);
+      this.sendProfile();
+    }
+  }
+
+  /**
+   * Tell the Storyteller this player's profile name and pronouns. Player only
+   */
+  sendProfile() {
+    if (!this._isSpectator) return;
+    const { name, pronouns } = this._store.state.profile;
+    if (!name && !pronouns) return;
+    this._sendDirect("host", "profile", {
+      playerId: this._store.state.session.playerId,
+      name,
+      pronouns
+    });
+  }
+
+  /**
+   * A participant's profile: fill in the name and pronouns of their seat if
+   * the Storyteller left them empty. ST only
+   * @param playerId
+   * @param name
+   * @param pronouns
+   * @private
+   */
+  _handleProfile({ playerId, name, pronouns } = {}) {
+    if (this._isSpectator || !playerId) return;
+    this._profiles[playerId] = String(name || "").substr(0, 40);
+    this._store.commit("session/setParticipantName", {
+      id: playerId,
+      name: this._profiles[playerId]
+    });
+    const player = this._store.state.players.players.find(
+      p => p.id === playerId
+    );
+    if (!player) return;
+    if (name && !player.name.trim()) {
+      this._store.commit("players/update", {
+        player,
+        property: "name",
+        value: this._profiles[playerId]
+      });
+    }
+    if (pronouns && !player.pronouns) {
+      this._store.commit("players/update", {
+        player,
+        property: "pronouns",
+        value: String(pronouns).substr(0, 30)
+      });
     }
   }
 
@@ -686,7 +831,7 @@ class LiveSession {
       this._store.commit("players/update", { player, property, value });
     }
     // update player session list as if this was a ping
-    this._handlePing([true, value, 0]);
+    this._handlePing([value, 0]);
   }
 
   /**
@@ -858,6 +1003,436 @@ class LiveSession {
   }
 
   /**
+   * Send the day counter. ST only
+   */
+  sendDay() {
+    if (this._isSpectator) return;
+    this._send("day", this._store.state.game.day);
+  }
+
+  /**
+   * Send the public game log, or a single new public entry. ST only
+   * @param entry optional new entry
+   */
+  sendLog(entry) {
+    if (this._isSpectator) return;
+    if (entry) {
+      if (!entry.isPrivate) this._send("logAdd", entry);
+    } else {
+      this._send("log", this._store.getters["game/publicLog"]);
+    }
+  }
+
+  /**
+   * The running timer, with the time left instead of the local end time.
+   * @returns {null|{label, duration, remaining}}
+   * @private
+   */
+  _timerPayload() {
+    const { timer } = this._store.state.game;
+    if (!timer) return null;
+    return {
+      label: timer.label,
+      duration: timer.duration,
+      remaining: Math.max(0, timer.endsAt - Date.now())
+    };
+  }
+
+  /**
+   * Send the timer. ST only
+   */
+  sendTimer() {
+    if (this._isSpectator) return;
+    this._send("timer", this._timerPayload());
+  }
+
+  /**
+   * Ask the Storyteller to start a nomination. Player only
+   * @param nomination [nominator, nominee] seat indices
+   */
+  requestNomination(nomination) {
+    if (!this._isSpectator) return;
+    this._sendDirect("host", "nominate", {
+      nomination,
+      playerId: this._store.state.session.playerId
+    });
+  }
+
+  /**
+   * A player asks for a nomination. Only players can nominate from their own
+   * seat. ST only
+   * @param nomination
+   * @param playerId
+   * @private
+   */
+  _handleNominationRequest({ nomination, playerId } = {}) {
+    if (this._isSpectator || !Array.isArray(nomination)) return;
+    const { players } = this._store.state.players;
+    const [nominator, nominee] = nomination;
+    if (
+      !players[nominator] ||
+      !players[nominee] ||
+      !playerId ||
+      players[nominator].id !== playerId
+    ) {
+      return;
+    }
+    this._store.commit("game/addNominationRequest", { nominator, nominee });
+  }
+
+  /**
+   * Tell a player whether their nomination was accepted. ST only
+   * @param playerId
+   * @param accepted
+   */
+  replyNomination(playerId, accepted) {
+    if (this._isSpectator || !playerId) return;
+    this._sendDirect(playerId, "nominationReply", { accepted });
+  }
+
+  /**
+   * The Storyteller answered this player's nomination. Player only
+   * @param accepted
+   * @private
+   */
+  _handleNominationReply({ accepted } = {}) {
+    if (!this._isSpectator) return;
+    this._store.commit("game/setPendingNomination", null);
+    if (!accepted) {
+      this._store.commit(
+        "voice/addNotice",
+        t("The Storyteller declined your nomination.")
+      );
+    }
+  }
+
+  /**
+   * Show an info card to a player, e.g. "This is the Demon". ST only
+   * @param playerId
+   * @param card { title, text, players, rolesTitle, roles, alignment }
+   */
+  sendInfo(playerId, card) {
+    if (this._isSpectator || !playerId) return;
+    this._sendDirect(playerId, "info", {
+      ...card,
+      roles: (card.roles || []).map(role =>
+        role.isCustom ? role : { id: role.id }
+      )
+    });
+  }
+
+  /**
+   * Show an info card from the Storyteller. Player only
+   * @param card
+   * @private
+   */
+  _handleInfo(card) {
+    if (!this._isSpectator || !card || typeof card !== "object") return;
+    const roles = (Array.isArray(card.roles) ? card.roles : []).map(
+      role =>
+        this._store.state.roles.get(role.id) ||
+        this._store.getters.rolesJSONbyId.get(role.id) ||
+        this._store.state.fabled.get(role.id) ||
+        role
+    );
+    this._store.commit("game/setInfoCard", {
+      title: String(card.title || ""),
+      text: String(card.text || ""),
+      rolesTitle: String(card.rolesTitle || ""),
+      alignment: card.alignment || "",
+      players: Array.isArray(card.players) ? card.players.map(String) : [],
+      roles,
+      isFromStoryteller: true
+    });
+  }
+
+  /**
+   * Tell the Storyteller this player closed the info card. Player only
+   */
+  sendInfoSeen() {
+    if (!this._isSpectator) return;
+    this._sendDirect("host", "infoSeen", this._store.state.session.playerId);
+  }
+
+  /**
+   * A player closed the info card. ST only
+   * @param playerId
+   * @private
+   */
+  _handleInfoSeen(playerId) {
+    if (this._isSpectator) return;
+    const player = this._store.state.players.players.find(
+      p => p.id && p.id === playerId
+    );
+    if (player) {
+      this._store.commit(
+        "voice/addNotice",
+        t("{name} has seen the info.", { name: player.name })
+      );
+    }
+  }
+
+  /**
+   * Announce the end of the game with the revealed grimoire. ST only
+   */
+  sendGameOver() {
+    if (this._isSpectator) return;
+    this._send("gameOver", this._store.state.game.result);
+  }
+
+  /**
+   * The game is over: show the reveal, put the revealed characters into this
+   * player's grimoire and remember the game. Player only
+   * @param result
+   * @private
+   */
+  _handleGameOver(result) {
+    if (!this._isSpectator) return;
+    if (!result || typeof result !== "object") {
+      this._store.commit("game/setResult", null);
+      return;
+    }
+    this._store.commit("game/setResult", result);
+    this._store.commit("game/saveToHistory", result);
+    const { players } = this._store.state.players;
+    (result.players || []).forEach((revealed, index) => {
+      const player = players[index];
+      if (!player || !revealed.role) return;
+      const role =
+        this._store.state.roles.get(revealed.role.id) ||
+        this._store.getters.rolesJSONbyId.get(revealed.role.id) ||
+        revealed.role;
+      this._store.commit("players/update", {
+        player,
+        property: "role",
+        value: role,
+        isFromSockets: true
+      });
+    });
+  }
+
+  /**
+   * Publish or remove the public listing of this session. ST only
+   */
+  sendListing() {
+    if (this._isSpectator) return;
+    const { session, edition } = this._store.state;
+    const { players } = this._store.state.players;
+    this._send("listing", {
+      isPublic: session.isPublic,
+      name: session.publicName,
+      edition: edition.name || "Custom Script",
+      phase: this._store.getters["game/phaseName"],
+      seats: players.length,
+      seated: players.filter(player => player.id).length,
+      hasVoice: true
+    });
+  }
+
+  /**
+   * Remove a participant from the session; the server keeps them out. ST only
+   * @param playerId
+   */
+  kick(playerId) {
+    if (this._isSpectator || !playerId) return;
+    this._send("kick", playerId);
+    this._store.state.players.players.forEach(player => {
+      if (player.id === playerId) {
+        this._store.commit("players/update", {
+          player,
+          property: "id",
+          value: ""
+        });
+      }
+    });
+    this._store.commit("session/setCoStoryteller", {
+      id: playerId,
+      isCoStoryteller: false
+    });
+    delete this._players[playerId];
+    this._handlePing();
+  }
+
+  /**
+   * Start or end a ready check. ST only
+   */
+  sendReadyCheck() {
+    if (this._isSpectator) return;
+    this._send("readyCheck", this._store.state.session.readyCheck);
+  }
+
+  /**
+   * Answer the ready check. Player only
+   */
+  sendReady() {
+    if (!this._isSpectator) return;
+    const { readyCheck, playerId } = this._store.state.session;
+    if (!readyCheck) return;
+    this._sendDirect("host", "ready", { id: readyCheck.id, playerId });
+  }
+
+  /**
+   * Make a participant a co-Storyteller, or not anymore. ST only
+   * @param playerId
+   * @param isCoStoryteller
+   */
+  setCoStoryteller(playerId, isCoStoryteller) {
+    if (this._isSpectator || !playerId) return;
+    this._sendDirect(playerId, "coStoryteller", isCoStoryteller);
+    if (isCoStoryteller) this.sendGrimoire(playerId);
+  }
+
+  /**
+   * Send the full grimoire (characters, reminders, bluffs) to the
+   * co-Storytellers, or one of them. ST only
+   * @param playerId optional
+   */
+  sendGrimoire(playerId) {
+    if (this._isSpectator) return;
+    const ids = playerId
+      ? [playerId]
+      : this._store.state.session.coStorytellers;
+    if (!ids.length) return;
+    const { players, bluffs } = this._store.state.players;
+    const grimoire = {
+      players: players.map(player => ({
+        roleId: player.role.id || "",
+        reminders: player.reminders
+      })),
+      bluffs: bluffs.map(role => (role && role.id) || "")
+    };
+    const message = {};
+    ids.forEach(id => (message[id] = ["grimoire", grimoire]));
+    this._send("direct", message);
+  }
+
+  /**
+   * Find a role by id in the session's roles, all roles or the Fabled.
+   * @param id
+   * @returns {Object}
+   * @private
+   */
+  _findRole(id) {
+    return (
+      this._store.state.roles.get(id) ||
+      this._store.getters.rolesJSONbyId.get(id) ||
+      {}
+    );
+  }
+
+  /**
+   * Apply the full grimoire from the Storyteller. Co-Storyteller only
+   * @param grimoire
+   * @private
+   */
+  _handleGrimoire(grimoire) {
+    if (!this._isSpectator || !this._store.state.session.isCoStoryteller) {
+      return;
+    }
+    if (!grimoire || !Array.isArray(grimoire.players)) return;
+    const { players } = this._store.state.players;
+    grimoire.players.forEach(({ roleId, reminders }, index) => {
+      const player = players[index];
+      if (!player) return;
+      if ((player.role.id || "") !== roleId) {
+        this._store.commit("players/update", {
+          player,
+          property: "role",
+          value: this._findRole(roleId),
+          isFromSockets: true
+        });
+      }
+      if (JSON.stringify(player.reminders) !== JSON.stringify(reminders)) {
+        this._store.commit("players/update", {
+          player,
+          property: "reminders",
+          value: Array.isArray(reminders) ? reminders : [],
+          isFromSockets: true
+        });
+      }
+    });
+    (grimoire.bluffs || []).forEach((roleId, index) => {
+      const current = this._store.state.players.bluffs[index];
+      if (((current && current.id) || "") !== roleId) {
+        this._store.commit("players/setBluff", {
+          index,
+          role: this._findRole(roleId),
+          isFromSockets: true
+        });
+      }
+    });
+  }
+
+  /**
+   * A co-Storyteller is no longer one: forget the grimoire. Player only
+   * @private
+   */
+  _clearGrimoire() {
+    this._store.state.players.players.forEach(player => {
+      if (player.role.team !== "traveler") {
+        this._store.commit("players/update", {
+          player,
+          property: "role",
+          value: {},
+          isFromSockets: true
+        });
+      }
+      this._store.commit("players/update", {
+        player,
+        property: "reminders",
+        value: [],
+        isFromSockets: true
+      });
+    });
+    this._store.commit("players/setBluff");
+  }
+
+  /**
+   * Send a change a co-Storyteller made to the Storyteller. Co-ST only
+   * @param edit { index, property, value } or { bluff, value }
+   */
+  sendCoEdit(edit) {
+    if (!this._isSpectator || !this._store.state.session.isCoStoryteller) {
+      return;
+    }
+    this._sendDirect("host", "coEdit", {
+      ...edit,
+      playerId: this._store.state.session.playerId
+    });
+  }
+
+  /**
+   * Apply a change from a co-Storyteller. ST only
+   * @param edit
+   * @private
+   */
+  _handleCoEdit(edit) {
+    if (this._isSpectator || !edit) return;
+    if (!this._store.state.session.coStorytellers.includes(edit.playerId)) {
+      return;
+    }
+    const allowed = ["role", "reminders", "isDead", "isVoteless"];
+    if (edit.bluff !== undefined) {
+      this._store.commit("players/setBluff", {
+        index: Math.max(0, Math.min(2, parseInt(edit.bluff, 10) || 0)),
+        role: this._findRole(edit.value)
+      });
+      return;
+    }
+    const player = this._store.state.players.players[edit.index];
+    if (!player || !allowed.includes(edit.property)) return;
+    let value = edit.value;
+    if (edit.property === "role") value = this._findRole(value);
+    if (edit.property === "reminders" && !Array.isArray(value)) return;
+    if (["isDead", "isVoteless"].includes(edit.property)) value = !!value;
+    this._store.commit("players/update", {
+      player,
+      property: edit.property,
+      value
+    });
+  }
+
+  /**
    * Swap two player seats. ST only
    * @param payload
    */
@@ -890,6 +1465,7 @@ export default store => {
   const session = new LiveSession(store);
   const voice = session.voice;
   store.$voice = voice;
+  store.$session = session;
   let currentSessionId = store.state.session.sessionId;
 
   // listen to mutations
@@ -1003,6 +1579,41 @@ export default store => {
       case "players/clear":
       case "players/add":
         session.sendGamestate("", true);
+        session.sendGrimoire();
+        break;
+      case "game/setDay":
+        session.sendDay();
+        break;
+      case "game/addLog":
+        session.sendLog(state.game.log[state.game.log.length - 1] || undefined);
+        break;
+      case "game/removeLog":
+      case "game/setLog":
+        session.sendLog();
+        break;
+      case "game/reset":
+        session.sendDay();
+        session.sendLog();
+        session.sendTimer();
+        session.sendGameOver();
+        break;
+      case "game/setTimer":
+        session.sendTimer();
+        break;
+      case "game/setResult":
+        session.sendGameOver();
+        break;
+      case "session/setPublic":
+        session.sendListing();
+        break;
+      case "session/setReadyCheck":
+        session.sendReadyCheck();
+        break;
+      case "session/setReady":
+        if (!payload.playerId) session.sendReady();
+        break;
+      case "session/setCoStoryteller":
+        session.setCoStoryteller(payload.id, payload.isCoStoryteller);
         break;
       case "players/update":
         if (payload.property === "pronouns") {
@@ -1010,6 +1621,40 @@ export default store => {
         } else {
           session.sendPlayer(payload);
         }
+        if (
+          state.session.isCoStoryteller &&
+          !payload.isFromSockets &&
+          ["role", "reminders", "isDead", "isVoteless"].includes(
+            payload.property
+          )
+        ) {
+          // a co-Storyteller's changes go to the Storyteller
+          session.sendCoEdit({
+            index: state.players.players.indexOf(payload.player),
+            property: payload.property,
+            value:
+              payload.property === "role"
+                ? payload.value.id || ""
+                : payload.value
+          });
+        }
+        if (["role", "reminders"].includes(payload.property)) {
+          session.sendGrimoire();
+        }
+        break;
+      case "players/setBluff":
+        if (
+          state.session.isCoStoryteller &&
+          payload &&
+          payload.index !== undefined &&
+          !payload.isFromSockets
+        ) {
+          session.sendCoEdit({
+            bluff: payload.index,
+            value: (payload.role && payload.role.id) || ""
+          });
+        }
+        session.sendGrimoire();
         break;
     }
   });

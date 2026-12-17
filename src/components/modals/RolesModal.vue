@@ -6,9 +6,13 @@
   >
     <h3>Select the characters for {{ nonTravelers }} players:</h3>
     <ul class="tokens" v-for="(teamRoles, team) in roleSelection" :key="team">
-      <li class="count" :class="[team]">
+      <li
+        class="count"
+        :class="[team, { mismatch: !countFits(team, teamRoles) }]"
+        :title="'Expected for this setup: ' + rangeText(team)"
+      >
         {{ teamRoles.reduce((a, { selected }) => a + selected, 0) }} /
-        {{ game[nonTravelers - 5][team] }}
+        {{ rangeText(team) }}
       </li>
       <li
         v-for="role in teamRoles"
@@ -28,17 +32,18 @@
         </div>
       </li>
     </ul>
-    <div class="warning" v-if="hasSelectedSetupRoles">
+    <div class="warning" v-if="selectedRoles && setupProblems.length">
       <font-awesome-icon icon="exclamation-triangle" />
       <span>
-        Warning: there are characters selected that modify the game setup! The
-        randomizer does not account for these characters.
+        <template v-for="problem in setupProblems" :key="problem">
+          {{ problem }}<br />
+        </template>
       </span>
     </div>
     <label class="multiple" :class="{ checked: allowMultiple }">
       <font-awesome-icon :icon="allowMultiple ? 'check-square' : 'square'" />
       <input type="checkbox" name="allow-multiple" v-model="allowMultiple" />
-      Allow duplicate characters
+      {{ $t("Allow duplicate characters") }}
     </label>
     <div class="button-group">
       <div
@@ -53,7 +58,7 @@
       </div>
       <div class="button" @click="selectRandomRoles">
         <font-awesome-icon icon="random" />
-        Shuffle characters
+        {{ $t("Shuffle characters") }}
       </div>
     </div>
   </Modal>
@@ -61,11 +66,9 @@
 
 <script>
 import Modal from "./Modal";
-import gameJSON from "./../../game";
 import Token from "./../Token";
+import { expectedRanges, randomSetup, validateSetup } from "../../setup";
 import { mapGetters, mapMutations, mapState } from "vuex";
-
-const randomElement = arr => arr[Math.floor(Math.random() * arr.length)];
 
 export default {
   components: {
@@ -75,7 +78,6 @@ export default {
   data: function () {
     return {
       roleSelection: {},
-      game: gameJSON,
       allowMultiple: false
     };
   },
@@ -85,10 +87,20 @@ export default {
         .map(roles => roles.reduce((a, { selected }) => a + selected, 0))
         .reduce((a, b) => a + b, 0);
     },
-    hasSelectedSetupRoles: function () {
-      return Object.values(this.roleSelection).some(roles =>
-        roles.some(role => role.selected && role.setup)
+    selectedList: function () {
+      return Object.values(this.roleSelection).flatMap(roles =>
+        roles.flatMap(role => Array(role.selected).fill(role))
       );
+    },
+    ranges: function () {
+      return expectedRanges(
+        Math.max(5, this.nonTravelers),
+        this.selectedList.map(role => role.id)
+      );
+    },
+    setupProblems: function () {
+      return validateSetup(Math.max(5, this.nonTravelers), this.selectedList)
+        .problems;
     },
     ...mapState(["roles", "modals"]),
     ...mapState("players", ["players"]),
@@ -106,19 +118,20 @@ export default {
       });
       delete this.roleSelection["traveler"];
       const playerCount = Math.max(5, this.nonTravelers);
-      const composition = this.game[playerCount - 5];
-      Object.keys(composition).forEach(team => {
-        for (let x = 0; x < composition[team]; x++) {
-          if (this.roleSelection[team]) {
-            const available = this.roleSelection[team].filter(
-              role => !role.selected
-            );
-            if (available.length) {
-              randomElement(available).selected = 1;
-            }
-          }
-        }
-      });
+      const pool = Object.values(this.roleSelection).flat();
+      randomSetup(playerCount, pool).forEach(role => role.selected++);
+    },
+    rangeText(team) {
+      const range = this.ranges[team];
+      if (!range || range.min === Infinity) return "0";
+      return range.min === range.max
+        ? `${range.min}`
+        : `${range.min}-${range.max}`;
+    },
+    countFits(team, teamRoles) {
+      const range = this.ranges[team];
+      const count = teamRoles.reduce((a, { selected }) => a + selected, 0);
+      return !range || (count >= range.min && count <= range.max);
     },
     assignRoles() {
       if (this.selectedRoles <= this.nonTravelers && this.selectedRoles) {
@@ -268,6 +281,9 @@ ul.tokens {
     }
     &.demon {
       color: $demon;
+    }
+    &.mismatch {
+      text-decoration: underline wavy red;
     }
   }
 }

@@ -2,20 +2,35 @@
   <div class="intro">
     <img src="static/apple-icon.png" alt="" class="logo" />
     <div>
-      Welcome to the (unofficial)
-      <b>Virtual Town Square and Grimoire</b> for Blood on the Clocktower!
-      Please add more players through the
+      <p>
+        {{
+          $t(
+            "Welcome to the (unofficial) Virtual Town Square and Grimoire for Blood on the Clocktower!"
+          )
+        }}
+      </p>
+      <p>
+        {{
+          $t(
+            "Add players through the menu on the top right or by pressing [A]. Join a game session by pressing [J]."
+          )
+        }}
+      </p>
       <span class="button" @click="toggleMenu">
-        <font-awesome-icon icon="cog" /> Menu
+        <font-awesome-icon icon="cog" /> {{ $t("Menu") }}
       </span>
-      on the top right or by pressing <b>[A]</b>. You can also join a game
-      session by pressing <b>[J]</b>.<br />
+      <span class="button" @click="toggleModal('publicGames')">
+        <font-awesome-icon icon="globe" /> {{ $t("Browse public games") }}
+      </span>
       <div class="footer">
-        This project is free and open source and can be found on
+        {{ $t("This project is free and open source and can be found on") }}
         <a href="https://github.com/bra1n/townsquare" target="_blank">GitHub</a
-        >. It is not affiliated with The Pandemonium Institute. "Blood on the
-        Clocktower" is a trademark of Steven Medway and The Pandemonium
-        Institute.
+        >.
+        {{
+          $t(
+            "It is not affiliated with The Pandemonium Institute. “Blood on the Clocktower” is a trademark of Steven Medway and The Pandemonium Institute."
+          )
+        }}
       </div>
     </div>
     <a
@@ -38,7 +53,7 @@ export default {
       language: window.navigator.userLanguage || window.navigator.language
     };
   },
-  methods: mapMutations(["toggleMenu"])
+  methods: mapMutations(["toggleMenu", "toggleModal"])
 };
 </script>
 

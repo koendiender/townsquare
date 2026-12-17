@@ -27,7 +27,20 @@ const state = () => ({
   voteHistory: [],
   markedPlayer: -1,
   isVoteHistoryAllowed: true,
-  isRolesDistributed: false
+  isRolesDistributed: false,
+  // Storyteller: names participants gave in their profile, by player id
+  participantNames: {},
+  // Storyteller: ids of everyone connected to the session
+  participants: [],
+  // Storyteller: list the session in the public game browser
+  isPublic: false,
+  publicName: "",
+  // ready check: { id, readyIds } or null; players also keep isReady
+  readyCheck: null,
+  isReady: false,
+  // Storyteller: ids of co-Storytellers; player: whether they are one
+  coStorytellers: [],
+  isCoStoryteller: false
 });
 
 const getters = {};
@@ -51,12 +64,58 @@ const mutations = {
   setNomination: set("nomination"),
   setVoteHistoryAllowed: set("isVoteHistoryAllowed"),
   claimSeat: set("claimedSeat"),
+  setParticipants(state, ids) {
+    state.participants = ids;
+  },
+  setPublic(state, { isPublic, name }) {
+    state.isPublic = !!isPublic;
+    if (name !== undefined) state.publicName = String(name).substr(0, 60);
+  },
+  setReadyCheck(state, readyCheck) {
+    state.readyCheck = readyCheck
+      ? { id: readyCheck.id, readyIds: readyCheck.readyIds || [] }
+      : null;
+    state.isReady = false;
+  },
+  setReady(state, { id, playerId }) {
+    if (!state.readyCheck || state.readyCheck.id !== id) return;
+    if (playerId) {
+      if (!state.readyCheck.readyIds.includes(playerId)) {
+        state.readyCheck = {
+          ...state.readyCheck,
+          readyIds: [...state.readyCheck.readyIds, playerId]
+        };
+      }
+    } else {
+      state.isReady = true;
+    }
+  },
+  setCoStoryteller(state, { id, isCoStoryteller }) {
+    const others = state.coStorytellers.filter(other => other !== id);
+    state.coStorytellers = isCoStoryteller ? [...others, id] : others;
+  },
+  setIsCoStoryteller(state, isCoStoryteller) {
+    state.isCoStoryteller = !!isCoStoryteller;
+  },
+  setParticipantName(state, { id, name }) {
+    state.participantNames = { ...state.participantNames, [id]: name };
+  },
   distributeRoles: set("isRolesDistributed"),
   setSessionId(state, sessionId) {
+    const previous = state.sessionId;
     state.sessionId = sessionId
       .toLocaleLowerCase()
       .replace(/[^0-9a-z]/g, "")
       .substr(0, 10);
+    if (state.sessionId !== previous) {
+      // per-session state starts fresh
+      state.participants = [];
+      state.readyCheck = null;
+      state.isReady = false;
+      state.coStorytellers = [];
+      state.isCoStoryteller = false;
+      state.isPublic = false;
+    }
   },
   nomination(
     state,
