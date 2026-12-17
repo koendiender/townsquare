@@ -1,6 +1,6 @@
 class LiveSession {
   constructor(store) {
-    this._wss = "wss://https://townsquare-server-eight.vercel.app/";
+    this._wss = "wss://townsquare-server-eight.vercel.app/";
     // this._wss = "ws://localhost:8081/"; // uncomment if using local server with NODE_ENV=development
     this._socket = null;
     this._isSpectator = true;
