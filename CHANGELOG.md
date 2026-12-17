@@ -1,6 +1,8 @@
 # Release Notes
 
 ### Upcoming Version
+- added everything needed to play remotely: voice chat (WebRTC), webcams in the seats, speaking indicators, push to talk, per-player volume, device settings, private conversations with invitations, text chat with private messages, and Storyteller controls (mute players, allow spectators to talk, turn private conversations off, call everyone back to town). At night players can't hear or see each other, and the Storyteller can talk to players in private
+- the live session server relays voice signaling and chat (`rtc` messages), announces when a participant leaves, and serves STUN / TURN settings at `/rtc-config` (`STUN_URLS`, `TURN_URLS`, `TURN_SECRET` or `TURN_USERNAME` / `TURN_CREDENTIAL`)
 - updated all packages to their latest versions, including Vue 3, Vuex 4, Font Awesome 7, ws 8 and ESLint 10
 - the app and server now require Node >= 20
 - updated GitHub Actions (checkout, setup-node, pages deploy, changelog checker) to their latest versions and CI to Node 26

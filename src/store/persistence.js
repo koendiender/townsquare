@@ -59,6 +59,21 @@ module.exports = store => {
       }))
     );
   }
+  /**** Voice settings *****/
+  try {
+    const voice = JSON.parse(localStorage.getItem("voice") || "{}");
+    if (voice.devices) {
+      Object.entries(voice.devices).forEach(([kind, deviceId]) =>
+        store.commit("voice/setDevice", { kind, deviceId })
+      );
+    }
+    if (voice.volumes) store.commit("voice/setVolumes", voice.volumes);
+    if (voice.isPushToTalk) store.commit("voice/setPushToTalk", true);
+    if (voice.isCamOn) store.commit("voice/setCamOn", true);
+    if (voice.isMicOn === false) store.commit("voice/setMicOn", false);
+  } catch (e) {
+    console.warn("couldn't load voice settings", e);
+  }
   /**** Session related data *****/
   if (localStorage.getItem("playerId")) {
     store.commit("session/setPlayerId", localStorage.getItem("playerId"));
@@ -175,6 +190,22 @@ module.exports = store => {
         } else {
           localStorage.removeItem("session");
         }
+        break;
+      case "voice/setDevice":
+      case "voice/setVolume":
+      case "voice/setPushToTalk":
+      case "voice/setCamOn":
+      case "voice/setMicOn":
+        localStorage.setItem(
+          "voice",
+          JSON.stringify({
+            devices: state.voice.devices,
+            volumes: state.voice.volumes,
+            isPushToTalk: state.voice.isPushToTalk,
+            isCamOn: state.voice.isCamOn,
+            isMicOn: state.voice.isMicOn
+          })
+        );
         break;
       case "session/setPlayerId":
         if (payload) {

@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
@@ -13,6 +14,27 @@ register.setDefaultLabels({
 });
 
 const PING_INTERVAL = 30000; // 30 seconds
+// voice / video signaling and chat ("rtc" messages) come in bursts while
+// peer connections are negotiated, so they have their own, higher limit
+const RTC_RATE_LIMIT = 60; // messages per second, averaged over PING_INTERVAL
+const RTC_MAX_SIZE = 64 * 1024; // bytes per rtc message
+
+// STUN / TURN servers handed to the browsers for voice and video, see README
+const STUN_URLS = (
+  process.env.STUN_URLS ||
+  "stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302"
+)
+  .split(",")
+  .map(url => url.trim())
+  .filter(Boolean);
+const TURN_URLS = (process.env.TURN_URLS || "")
+  .split(",")
+  .map(url => url.trim())
+  .filter(Boolean);
+const TURN_USERNAME = process.env.TURN_USERNAME || "";
+const TURN_CREDENTIAL = process.env.TURN_CREDENTIAL || "";
+const TURN_SECRET = process.env.TURN_SECRET || "";
+const TURN_TTL = parseInt(process.env.TURN_TTL, 10) || 12 * 60 * 60;
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const CERT_FILE = process.env.CERT_FILE || "cert.pem";
@@ -57,11 +79,73 @@ function noop() {}
 function heartbeat() {
   this.latency = Math.round((new Date().getTime() - this.pingStart) / 2);
   this.counter = 0;
+  this.rtcCounter = 0;
   this.isAlive = true;
 }
 
 // map of channels currently in use
 const channels = {};
+
+/**
+ * ICE servers for WebRTC. With TURN_SECRET, short-lived TURN credentials are
+ * generated (coturn "use-auth-secret" / TURN REST API).
+ */
+function getIceServers() {
+  const iceServers = [];
+  if (STUN_URLS.length) {
+    iceServers.push({ urls: STUN_URLS });
+  }
+  if (TURN_URLS.length) {
+    if (TURN_SECRET) {
+      const username = `${Math.floor(Date.now() / 1000) + TURN_TTL}:townsquare`;
+      const credential = crypto
+        .createHmac("sha1", TURN_SECRET)
+        .update(username)
+        .digest("base64");
+      iceServers.push({ urls: TURN_URLS, username, credential });
+    } else {
+      iceServers.push({
+        urls: TURN_URLS,
+        ...(TURN_USERNAME
+          ? { username: TURN_USERNAME, credential: TURN_CREDENTIAL }
+          : {})
+      });
+    }
+  }
+  return iceServers;
+}
+
+/**
+ * Relay a voice / chat message to one participant (or "*" for everyone in
+ * the channel), stamped with the sender's id so it can't be forged.
+ */
+function relayRtc(ws, data) {
+  if (data.length > RTC_MAX_SIZE) return;
+  let payload;
+  try {
+    payload = JSON.parse(data)[1];
+  } catch (e) {
+    console.log("error parsing rtc message JSON", e);
+    return;
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return;
+  }
+  const to = String(payload.to || "").toLocaleLowerCase();
+  if (!to) return;
+  payload.from = ws.playerId;
+  const message = JSON.stringify(["rtc", payload]);
+  channels[ws.channel].forEach(function each(client) {
+    if (
+      client !== ws &&
+      client.readyState === WebSocket.OPEN &&
+      (to === "*" || client.playerId === to)
+    ) {
+      client.send(message);
+      metrics.messages_outgoing.inc();
+    }
+  });
+}
 
 // metrics
 const metrics = {
@@ -149,6 +233,7 @@ wss.on("connection", function connection(ws, req) {
   ws.isAlive = true;
   ws.pingStart = new Date().getTime();
   ws.counter = 0;
+  ws.rtcCounter = 0;
   // add channel to list
   if (!channels[ws.channel]) {
     channels[ws.channel] = [];
@@ -157,11 +242,49 @@ wss.on("connection", function connection(ws, req) {
   // start ping pong
   ws.ping(noop);
   ws.on("pong", heartbeat);
+  // tell everyone in the channel when a participant is gone for good,
+  // so they can drop voice connections and private conversations
+  ws.on("close", function close() {
+    const channel = channels[ws.channel];
+    if (!channel) return;
+    const index = channel.indexOf(ws);
+    if (index >= 0) channel.splice(index, 1);
+    const stillConnected = channel.some(
+      client =>
+        client.playerId === ws.playerId && client.readyState === WebSocket.OPEN
+    );
+    if (stillConnected) return;
+    const message = JSON.stringify([
+      "rtc",
+      { type: "leave", from: ws.playerId, to: "*" }
+    ]);
+    channel.forEach(client => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+        metrics.messages_outgoing.inc();
+      }
+    });
+  });
   // handle message
   ws.on("message", function incoming(rawData) {
     // ws v8 delivers messages as Buffers
     const data = rawData.toString();
     metrics.messages_incoming.inc();
+    // voice / video signaling and chat
+    if (data.startsWith('["rtc",')) {
+      ws.rtcCounter++;
+      if (ws.rtcCounter > (RTC_RATE_LIMIT * PING_INTERVAL) / 1000) {
+        console.log(ws.channel, "disconnecting user due to rtc spam");
+        ws.close(
+          1000,
+          "Your app seems to be malfunctioning, please clear your browser cache."
+        );
+        metrics.connection_terminated_spam.inc();
+        return;
+      }
+      relayRtc(ws, data);
+      return;
+    }
     // check rate limit (max 5msg/second)
     ws.counter++;
     if (ws.counter > (5 * PING_INTERVAL) / 1000) {
@@ -286,6 +409,16 @@ if (process.env.NODE_ENV !== "development") {
     const pathname = decodeURIComponentSafe(
       new URL(req.url, "http://localhost").pathname
     );
+    // STUN / TURN configuration for voice and video
+    if (pathname === "/rtc-config") {
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Access-Control-Allow-Origin": "*"
+      });
+      res.end(JSON.stringify({ iceServers: getIceServers() }));
+      return;
+    }
     // without a bundled frontend, metrics stay available on every path
     if (pathname === "/metrics" || !serveStatic) {
       res.setHeader("Content-Type", register.contentType);

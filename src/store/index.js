@@ -3,6 +3,7 @@ import persistence from "./persistence";
 import socket from "./socket";
 import players from "./modules/players";
 import session from "./modules/session";
+import voice from "./modules/voice";
 import editionJSON from "../editions.json";
 import rolesJSON from "../roles.json";
 import fabledJSON from "../fabled.json";
@@ -95,7 +96,8 @@ const customRole = {
 export default createStore({
   modules: {
     players,
-    session
+    session,
+    voice
   },
   state: {
     grimoire: {
@@ -118,7 +120,8 @@ export default createStore({
       reminder: false,
       role: false,
       roles: false,
-      voteHistory: false
+      voteHistory: false,
+      voiceSettings: false
     },
     edition: editionJSONbyId.get("tb"),
     roles: getRolesByEdition(),
