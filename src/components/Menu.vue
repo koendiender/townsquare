@@ -360,7 +360,7 @@ export default {
 </script>
 
 <style scoped lang="scss">
-@import "../vars.scss";
+@use "../vars.scss" as *;
 
 // success animation
 @keyframes greenToWhite {
@@ -494,8 +494,8 @@ export default {
         }
         &.grimoire .fa-book-open,
         &.players .fa-users,
-        &.characters .fa-theater-masks,
-        &.session .fa-broadcast-tower,
+        &.characters .fa-masks-theater,
+        &.session .fa-tower-broadcast,
         &.help .fa-question {
           background: linear-gradient(
             to bottom,

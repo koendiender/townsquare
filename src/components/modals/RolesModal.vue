@@ -99,10 +99,10 @@ export default {
       this.roleSelection = {};
       this.roles.forEach(role => {
         if (!this.roleSelection[role.team]) {
-          this.$set(this.roleSelection, role.team, []);
+          this.roleSelection[role.team] = [];
         }
         this.roleSelection[role.team].push(role);
-        this.$set(role, "selected", 0);
+        role.selected = 0;
       });
       delete this.roleSelection["traveler"];
       const playerCount = Math.max(5, this.nonTravelers);
@@ -163,7 +163,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@import "../../vars.scss";
+@use "../../vars.scss" as *;
 
 ul.tokens {
   padding-left: 5%;
@@ -178,7 +178,7 @@ ul.tokens {
       .buttons {
         display: flex;
       }
-      .fa-exclamation-triangle {
+      .fa-triangle-exclamation {
         display: block;
       }
     }
@@ -201,7 +201,7 @@ ul.tokens {
       transform: scale(1.2);
       z-index: 10;
     }
-    .fa-exclamation-triangle {
+    .fa-triangle-exclamation {
       position: absolute;
       color: red;
       filter: drop-shadow(0 0 3px black) drop-shadow(0 0 3px black);

@@ -1,5 +1,5 @@
 <template>
-  <transition name="modal-fade">
+  <transition name="modal-fade" appear>
     <div class="modal-backdrop" @click="close">
       <div
         class="modal"
@@ -31,6 +31,7 @@
 
 <script>
 export default {
+  emits: ["close"],
   data: function() {
     return {
       isMaximized: false
@@ -130,7 +131,7 @@ export default {
   }
 }
 
-.modal-fade-enter,
+.modal-fade-enter-from,
 .modal-fade-leave-active {
   opacity: 0;
 }

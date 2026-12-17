@@ -120,7 +120,7 @@ class LiveSession {
     let command, params;
     try {
       [command, params] = JSON.parse(data);
-    } catch (err) {
+    } catch {
       console.log("unsupported socket message", data);
     }
     switch (command) {

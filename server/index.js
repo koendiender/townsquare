@@ -136,7 +136,9 @@ wss.on("connection", function connection(ws, req) {
   ws.ping(noop);
   ws.on("pong", heartbeat);
   // handle message
-  ws.on("message", function incoming(data) {
+  ws.on("message", function incoming(rawData) {
+    // ws v8 delivers messages as Buffers
+    const data = rawData.toString();
     metrics.messages_incoming.inc();
     // check rate limit (max 5msg/second)
     ws.counter++;
@@ -151,7 +153,7 @@ wss.on("connection", function connection(ws, req) {
     }
     const messageType = data
       .toLocaleLowerCase()
-      .substr(1)
+      .substring(1)
       .split(",", 1)
       .pop();
     switch (messageType) {

@@ -209,6 +209,7 @@ import Token from "./Token";
 import { mapGetters, mapState } from "vuex";
 
 export default {
+  emits: ["trigger"],
   components: {
     Token
   },
@@ -350,7 +351,7 @@ export default {
 </script>
 
 <style lang="scss">
-@import "../vars.scss";
+@use "../vars.scss" as *;
 
 .fold-enter-active,
 .fold-leave-active {
@@ -358,7 +359,7 @@ export default {
   transform-origin: left center;
   transform: perspective(200px);
 }
-.fold-enter,
+.fold-enter-from,
 .fold-leave-to {
   transform: perspective(200px) rotateY(90deg);
 }
@@ -550,25 +551,25 @@ export default {
       fill: url(#default);
     }
     &:hover *,
-    &.fa-hand-paper * {
+    &.fa-hand * {
       fill: url(#demon);
     }
-    &.fa-times * {
+    &.fa-xmark * {
       fill: url(#townsfolk);
     }
   }
 }
 
 // other player voted yes, but is not locked yet
-#townsquare.vote .player.vote-yes .overlay svg.vote.fa-hand-paper {
+#townsquare.vote .player.vote-yes .overlay svg.vote.fa-hand {
   opacity: 0.5;
   transform: scale(1);
 }
 
 // you voted yes | a locked vote yes | a locked vote no
-#townsquare.vote .player.you.vote-yes .overlay svg.vote.fa-hand-paper,
-#townsquare.vote .player.vote-lock.vote-yes .overlay svg.vote.fa-hand-paper,
-#townsquare.vote .player.vote-lock:not(.vote-yes) .overlay svg.vote.fa-times {
+#townsquare.vote .player.you.vote-yes .overlay svg.vote.fa-hand,
+#townsquare.vote .player.vote-lock.vote-yes .overlay svg.vote.fa-hand,
+#townsquare.vote .player.vote-lock:not(.vote-yes) .overlay svg.vote.fa-xmark {
   opacity: 1;
   transform: scale(1);
 }

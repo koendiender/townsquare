@@ -32,7 +32,7 @@
         x="66.6%"
         text-anchor="middle"
         class="label mozilla"
-        :font-size="role.name | nameToFontSize"
+        :font-size="nameToFontSize(role.name)"
       >
         <textPath xlink:href="#curve">
           {{ role.name }}
@@ -51,6 +51,7 @@ import { mapState } from "vuex";
 
 export default {
   name: "Token",
+  emits: ["set-role"],
   props: {
     role: {
       type: Object,
@@ -69,10 +70,10 @@ export default {
   data() {
     return {};
   },
-  filters: {
-    nameToFontSize: name => (name && name.length > 10 ? "90%" : "110%")
-  },
   methods: {
+    nameToFontSize(name) {
+      return name && name.length > 10 ? "90%" : "110%";
+    },
     setRole() {
       this.$emit("set-role");
     }

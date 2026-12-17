@@ -42,7 +42,7 @@
 
 <script>
 import { mapState } from "vuex";
-import { version } from "../package.json";
+import packageJson from "../package.json";
 import TownSquare from "./components/TownSquare";
 import TownInfo from "./components/TownInfo";
 import Menu from "./components/Menu";
@@ -79,7 +79,7 @@ export default {
   },
   data() {
     return {
-      version
+      version: packageJson.version
     };
   },
   methods: {
@@ -130,7 +130,8 @@ export default {
 </script>
 
 <style lang="scss">
-@import "vars";
+@use "sass:meta";
+@use "vars" as *;
 
 @font-face {
   font-family: "Papyrus";
@@ -165,7 +166,12 @@ body {
   overflow: hidden;
 }
 
-@import "media";
+// Vue 3 renders #app inside this mount point instead of replacing it
+#mount {
+  height: 100%;
+}
+
+@include meta.load-css("media");
 
 * {
   box-sizing: border-box;
@@ -189,6 +195,12 @@ h5 {
   font-family: PiratesBay, sans-serif;
   letter-spacing: 1px;
   font-weight: normal;
+}
+
+// keep the Font Awesome 5 icon box model (FA 6+ defaults to fixed-width, content-box icons)
+svg.svg-inline--fa {
+  --fa-width: auto;
+  box-sizing: border-box;
 }
 
 ul {
@@ -229,7 +241,7 @@ ul {
   transition: all 250ms;
   filter: blur(0);
 }
-.blur-enter,
+.blur-enter-from,
 .blur-leave-to {
   opacity: 0;
   filter: blur(20px);

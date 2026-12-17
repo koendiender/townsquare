@@ -258,7 +258,7 @@ export default {
 
 <style lang="scss">
 @use "sass:math";
-@import "../vars.scss";
+@use "../vars.scss" as *;
 
 #townsquare {
   width: 100%;
@@ -328,7 +328,7 @@ export default {
         .fold-leave-active {
           transform-origin: right center;
         }
-        .fold-enter,
+        .fold-enter-from,
         .fold-leave-to {
           transform: perspective(200px) rotateY(-90deg);
         }
@@ -440,10 +440,10 @@ export default {
     svg {
       cursor: pointer;
       flex-grow: 0;
-      &.fa-times-circle {
+      &.fa-circle-xmark {
         margin-left: 1vh;
       }
-      &.fa-plus-circle {
+      &.fa-circle-plus {
         margin-left: 1vh;
         display: none;
       }
@@ -467,10 +467,10 @@ export default {
     }
   }
   &.closed {
-    svg.fa-times-circle {
+    svg.fa-circle-xmark {
       display: none;
     }
-    svg.fa-plus-circle {
+    svg.fa-circle-plus {
       display: block;
     }
     ul li {
