@@ -3,12 +3,19 @@
     id="night-helper"
     v-if="game.isNightHelperOpen && !session.isSpectator && players.length"
   >
-    <header>
-      <span>
+    <header @click.self="isCollapsed = !isCollapsed">
+      <span @click="isCollapsed = !isCollapsed">
         <font-awesome-icon icon="cloud-moon" />
         {{ isFirstNight ? "First night" : `Night ${game.day || ""}` }}
         <small>{{ index + 1 }} / {{ steps.length }}</small>
+        <small v-if="isCollapsed && step"> · {{ step.name }}</small>
       </span>
+      <font-awesome-icon
+        :icon="isCollapsed ? 'chevron-up' : 'chevron-down'"
+        class="collapse"
+        :title="isCollapsed ? 'Show' : 'Hide'"
+        @click="isCollapsed = !isCollapsed"
+      />
       <font-awesome-icon
         icon="times-circle"
         class="close"
@@ -16,7 +23,7 @@
         @click="$store.commit('game/toggleNightHelper', false)"
       />
     </header>
-    <div class="step" v-if="step" :class="step.team">
+    <div class="step" v-if="step && !isCollapsed" :class="step.team">
       <div class="title">
         <img v-if="step.role" :src="$tokenImage(step.role)" alt="" />
         <strong>{{ step.name }}</strong>
@@ -42,7 +49,7 @@
         </span>
       </div>
     </div>
-    <footer>
+    <footer v-if="!isCollapsed">
       <span class="button" :class="{ disabled: index === 0 }" @click="go(-1)">
         <font-awesome-icon icon="chevron-left" /> Back
       </span>
@@ -60,7 +67,7 @@
         <font-awesome-icon icon="sun" /> Dawn
       </span>
     </footer>
-    <ol class="overview">
+    <ol class="overview" v-if="!isCollapsed">
       <li
         v-for="(item, i) in steps"
         :key="item.id"
@@ -85,7 +92,8 @@ import nightsheet from "../nightsheet.json";
 export default {
   data() {
     return {
-      showDead: false
+      showDead: false,
+      isCollapsed: false
     };
   },
   computed: {
@@ -276,6 +284,11 @@ header {
     opacity: 0.6;
     margin-left: 6px;
   }
+  .collapse {
+    margin-left: auto;
+    margin-right: 10px;
+    cursor: pointer;
+  }
   .close {
     cursor: pointer;
     &:hover {
@@ -351,6 +364,21 @@ footer {
     opacity: 0.8;
   }
 }
+@media (max-width: 600px) {
+  #night-helper {
+    left: 5px;
+    right: 5px;
+    width: auto;
+    bottom: 45px;
+    font-size: 80%;
+    padding: 6px 8px;
+  }
+  .step .title img {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 .overview {
   list-style: none;
   padding: 0;

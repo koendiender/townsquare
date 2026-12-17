@@ -15,8 +15,10 @@ const faIcons = [
   "Chair",
   "Check",
   "CheckSquare",
+  "ChevronDown",
   "ChevronLeft",
   "ChevronRight",
+  "ChevronUp",
   "Clipboard",
   "ClockRotateLeft",
   "CloudMoon",
@@ -91,4 +93,12 @@ const app = createApp(App);
 app.config.globalProperties.$icon = iconUrl;
 app.config.globalProperties.$tokenImage = token =>
   tokenImage(token, store.state.grimoire.isImageOptIn);
+// installable app: cache the app shell (production builds only)
+if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(e => {
+      console.warn("service worker registration failed", e);
+    });
+  });
+}
 app.use(store).component("font-awesome-icon", FontAwesomeIcon).mount("#mount");

@@ -305,6 +305,33 @@ export default {
   }
 }
 
+// on portrait screens (phones) the circle follows the width, not the height,
+// so that every seat fits on the screen
+@media (orientation: portrait) {
+  #townsquare {
+    padding: 0;
+  }
+  .circle {
+    width: 84vw;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  // bluffs and Fabled sit in a row below and above the circle
+  #townsquare.square > .bluffs,
+  #townsquare.square > .fabled {
+    ul {
+      flex-direction: row;
+      li {
+        width: 15vw;
+        height: 15vw;
+      }
+    }
+    h3 {
+      max-width: none;
+    }
+  }
+}
+
 @mixin on-circle($item-count) {
   $angle: math.div(360, $item-count);
   $rot: 0;

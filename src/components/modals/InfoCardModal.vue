@@ -260,6 +260,29 @@ h3 {
     background: #222;
   }
 }
+@media (max-width: 600px) {
+  .info-composer {
+    min-width: 0;
+  }
+  .row {
+    flex-direction: column;
+    gap: 2px;
+    label {
+      width: auto;
+      text-align: left;
+    }
+    input,
+    select,
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+    }
+  }
+  .picker {
+    margin-left: 0;
+  }
+}
+
 .presets {
   display: flex;
   flex-wrap: wrap;

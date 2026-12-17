@@ -165,6 +165,17 @@ export default {
   }
 }
 
+@media (max-width: 600px) {
+  #game-timer {
+    top: 5px;
+    left: 5px;
+    transform: none;
+    min-width: 0;
+    padding: 3px 8px 5px;
+    font-size: 80%;
+  }
+}
+
 @keyframes pulse {
   from {
     box-shadow: 0 0 5px red;

@@ -113,6 +113,22 @@ export default {
   }
 }
 
+// phones: use the whole screen
+@media (max-width: 600px) {
+  .modal {
+    max-width: 96%;
+    max-height: 92%;
+    padding: 8px 10px;
+    > .slot {
+      overflow-y: auto;
+    }
+    .roles &,
+    .characters & {
+      max-width: 96%;
+    }
+  }
+}
+
 .maximized {
   background: rgba(0, 0, 0, 0.95);
   padding: 0;
