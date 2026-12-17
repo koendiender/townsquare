@@ -26,6 +26,9 @@ jobs:
           node-version: '26'
 
       - name: Install and Build 🔧
+        env:
+          # GitHub Pages only hosts the frontend, so point it at the live session server
+          VUE_APP_WSS: wss://live.botc.koend.nl/
         run: |
           npm ci
           npm run build

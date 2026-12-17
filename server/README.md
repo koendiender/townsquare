@@ -17,9 +17,8 @@ cd server/
 NODE_ENV=development node index.js
 ```
 
-This will open the backend server on `localhost:8081` and you
-need to adjust your `/src/store/socket.js` file to connect to
-the localhost backend.
+This will open the backend server on `localhost:8081`. Start the
+frontend with `VUE_APP_WSS=ws://localhost:8081/ npm run serve` to connect to it.
 
 ### Live setup
 
@@ -38,22 +37,22 @@ This will make the backend server available at your domain on port 8080.
 If you want to have it automatically recover on crash or server restart,
 you could use [pm2](https://pm2.keymetrics.io/) with the provided `ecosystem.config.js`
 
-### Docker
+### Docker (frontend + server in one container)
 
-The server can also run in a container. The frontend is served
-separately (e.g. from GitHub Pages), so the image only contains the backend.
-Build it from the project root:
+The `Dockerfile` in the project root builds the frontend and bundles it with
+this server, so a single container serves the Town Square page and the live
+session WebSocket on the same port. Build it from the project root:
 
 ```shell
-docker build -t townsquare-server server
+docker build -t townsquare .
 ```
 
 **Behind a reverse proxy (recommended):** if no certificate is present, the
 server speaks plain HTTP/WS, so let a proxy such as Caddy, Traefik or nginx
-terminate TLS and forward to port 8080:
+terminate TLS and forward to port 8080 (make sure it forwards WebSocket upgrades):
 
 ```shell
-docker run -d --restart unless-stopped -p 8080:8080 townsquare-server
+docker run -d --restart unless-stopped -p 8080:8080 townsquare
 ```
 
 **With your own certificate:** mount `cert.pem` and `key.pem` into `/app` and
@@ -64,22 +63,31 @@ the server serves HTTPS/WSS itself. The container runs as the unprivileged
 docker run -d --restart unless-stopped -p 8080:8080 \
   -v /path/to/cert.pem:/app/cert.pem:ro \
   -v /path/to/key.pem:/app/key.pem:ro \
-  townsquare-server
+  townsquare
 ```
 
 Environment variables: `PORT` (default `8080`), `CERT_FILE` and `KEY_FILE`
-(default `cert.pem` / `key.pem`, relative to `/app`).
-Requests to `/` return the Prometheus metrics.
+(default `cert.pem` / `key.pem`, relative to `/app`) and `STATIC_DIR`
+(the built frontend, `/app/public` in the image).
+Prometheus metrics are available at `/metrics`.
 
-Point the frontend at your server by changing `this._wss` in `/src/store/socket.js`
-(use `wss://` — pages on GitHub Pages are served over HTTPS).
+The page connects to the live session server on the host it was loaded from,
+so no configuration is needed. To build a frontend that talks to another
+server instead, pass `--build-arg VUE_APP_WSS=wss://example.com/`.
+
+### Running without Docker
+
+Run `npm run build` in the project root, then start the server as described
+under "Live setup": it serves the `dist/` folder automatically when it exists.
+Without a built frontend the server only provides the WebSocket and metrics,
+as before (the metrics are then returned on every path).
 
 ### Allowing access from different domains
 
-Currently the backend server only accepts connections coming from
-pages hosted on github.io or localhost. If you want to use your own
+The backend server accepts connections from the page it serves itself
+(same host), and from pages hosted on github.io or localhost. If you want to use your own
 domain for the page, make sure to adjust the domain whitelist pattern
-around line 15 in the `index.js`:
+in `index.js`:
 
 ```ecmascript 6
   verifyClient: info =>

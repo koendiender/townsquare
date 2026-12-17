@@ -1,4 +1,5 @@
 const fs = require("fs");
+const path = require("path");
 const http = require("http");
 const https = require("https");
 const WebSocket = require("ws");
@@ -16,6 +17,11 @@ const PING_INTERVAL = 30000; // 30 seconds
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const CERT_FILE = process.env.CERT_FILE || "cert.pem";
 const KEY_FILE = process.env.KEY_FILE || "key.pem";
+// directory with the built frontend (output of `npm run build`)
+const STATIC_DIR = path.resolve(
+  process.env.STATIC_DIR || path.join(__dirname, "..", "dist")
+);
+const serveStatic = fs.existsSync(path.join(STATIC_DIR, "index.html"));
 
 // serve TLS directly when a certificate is present, otherwise fall back to
 // plain HTTP (e.g. when running in a container behind a TLS-terminating proxy)
@@ -29,11 +35,21 @@ const server = useTls
 const wss = new WebSocket.Server({
   ...(process.env.NODE_ENV === "development" ? { port: 8081 } : { server }),
   verifyClient: info =>
-    info.origin &&
-    !!info.origin.match(
-      /^https?:\/\/([^.]+\.github\.io|localhost|clocktower\.online|eddbra1nprivatetownsquare\.xyz)/i
-    )
+    !!info.origin &&
+    (isSameOrigin(info.origin, info.req.headers.host) ||
+      !!info.origin.match(
+        /^https?:\/\/([^.]+\.github\.io|localhost|clocktower\.online|eddbra1nprivatetownsquare\.xyz)/i
+      ))
 });
+
+// the bundled frontend connects from the same host that serves it
+function isSameOrigin(origin, host) {
+  try {
+    return !!host && new URL(origin).host === host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
 
 function noop() {}
 
@@ -262,10 +278,101 @@ if (process.env.NODE_ENV !== "development") {
   console.log(
     `server starting on port ${PORT} (${useTls ? "https/wss" : "http/ws"})`
   );
+  if (serveStatic) {
+    console.log(`serving frontend from ${STATIC_DIR}`);
+  }
   server.listen(PORT);
   server.on("request", (req, res) => {
-    res.setHeader("Content-Type", register.contentType);
-    register.metrics().then(out => res.end(out));
+    const pathname = decodeURIComponentSafe(
+      new URL(req.url, "http://localhost").pathname
+    );
+    // without a bundled frontend, metrics stay available on every path
+    if (pathname === "/metrics" || !serveStatic) {
+      res.setHeader("Content-Type", register.contentType);
+      register.metrics().then(out => res.end(out));
+      return;
+    }
+    handleStatic(req, res, pathname);
+  });
+}
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".eot": "application/vnd.ms-fontobject"
+};
+
+function decodeURIComponentSafe(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+// serve a file from the built frontend, falling back to index.html
+function handleStatic(req, res, pathname) {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.writeHead(405, { Allow: "GET, HEAD" });
+    res.end();
+    return;
+  }
+  let file = path.join(STATIC_DIR, path.normalize(pathname));
+  // never serve anything outside of the static directory
+  if (file !== STATIC_DIR && !file.startsWith(STATIC_DIR + path.sep)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
+  fs.stat(file, (err, stats) => {
+    if (!err && stats.isDirectory()) {
+      file = path.join(file, "index.html");
+    } else if (err) {
+      // unknown paths load the app itself
+      file = path.join(STATIC_DIR, "index.html");
+    }
+    fs.stat(file, (err, stats) => {
+      if (err || !stats.isFile()) {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+      const ext = path.extname(file).toLowerCase();
+      // the vue build fingerprints its assets, so they can be cached forever
+      const relative = path.relative(STATIC_DIR, file);
+      const immutable = /^(js|css|img|fonts|media)[\\/]/.test(relative);
+      res.writeHead(200, {
+        "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+        "Content-Length": stats.size,
+        "Cache-Control": immutable
+          ? "public, max-age=31536000, immutable"
+          : "no-cache"
+      });
+      if (req.method === "HEAD") {
+        res.end();
+        return;
+      }
+      fs.createReadStream(file).pipe(res);
+    });
   });
 }
 

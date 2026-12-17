@@ -1,7 +1,13 @@
 class LiveSession {
   constructor(store) {
-    this._wss = "wss://live.botc.koend.nl/";
-    // this._wss = "ws://localhost:8081/"; // uncomment if using local server with NODE_ENV=development
+    // by default, connect to the server that serves this page; set
+    // VUE_APP_WSS at build time to use a different live session server
+    // (e.g. "ws://localhost:8081/" for a local server with NODE_ENV=development)
+    this._wss =
+      process.env.VUE_APP_WSS ||
+      `${window.location.protocol === "https:" ? "wss" : "ws"}://${
+        window.location.host
+      }/`;
     this._socket = null;
     this._isSpectator = true;
     this._gamestate = [];
