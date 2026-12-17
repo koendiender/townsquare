@@ -47,6 +47,8 @@
     <HistoryModal />
     <NotesModal />
     <ProfileModal />
+    <PublicGamesModal />
+    <ParticipantsModal />
     <VoiceBar />
     <ChatPanel />
     <VoiceNotices />
@@ -86,6 +88,8 @@ import RevealModal from "@/components/modals/RevealModal";
 import HistoryModal from "@/components/modals/HistoryModal";
 import NotesModal from "@/components/modals/NotesModal";
 import ProfileModal from "@/components/modals/ProfileModal";
+import PublicGamesModal from "@/components/modals/PublicGamesModal";
+import ParticipantsModal from "@/components/modals/ParticipantsModal";
 
 export default {
   components: {
@@ -100,6 +104,8 @@ export default {
     HistoryModal,
     NotesModal,
     ProfileModal,
+    PublicGamesModal,
+    ParticipantsModal,
     VoiceSettingsModal,
     VoiceBar,
     ChatPanel,

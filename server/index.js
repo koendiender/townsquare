@@ -85,6 +85,80 @@ function heartbeat() {
 
 // map of channels currently in use
 const channels = {};
+// public game listings by channel, set by the host
+const listings = {};
+// player ids the host removed from a channel
+const bans = {};
+const MAX_LISTING_TEXT = 60;
+
+const cleanText = (value, max = MAX_LISTING_TEXT) =>
+  Array.from(String(value || ""))
+    .filter(char => char.charCodeAt(0) >= 32)
+    .join("")
+    .substr(0, max);
+
+/**
+ * Store or remove the public listing of a channel. Only the host sends these.
+ */
+function updateListing(ws, data) {
+  let listing;
+  try {
+    listing = JSON.parse(data)[1];
+  } catch {
+    return;
+  }
+  if (!listing || typeof listing !== "object" || !listing.isPublic) {
+    delete listings[ws.channel];
+    return;
+  }
+  const number = value => Math.max(0, Math.min(parseInt(value, 10) || 0, 99));
+  listings[ws.channel] = {
+    channel: ws.channel,
+    name: cleanText(listing.name) || ws.channel,
+    edition: cleanText(listing.edition),
+    phase: cleanText(listing.phase, 20),
+    seats: number(listing.seats),
+    seated: number(listing.seated),
+    hasVoice: !!listing.hasVoice,
+    updatedAt: Date.now()
+  };
+}
+
+/**
+ * The host removes a participant: close their connections and keep them out
+ * of this channel until it closes.
+ */
+function kick(ws, data) {
+  let playerId;
+  try {
+    playerId = String(JSON.parse(data)[1] || "").toLocaleLowerCase();
+  } catch {
+    return;
+  }
+  if (!playerId || playerId === "host") return;
+  if (!bans[ws.channel]) bans[ws.channel] = new Set();
+  bans[ws.channel].add(playerId);
+  channels[ws.channel].forEach(client => {
+    if (client.playerId === playerId && client.readyState === WebSocket.OPEN) {
+      client.close(1000, "The Storyteller removed you from this session.");
+    }
+  });
+}
+
+/**
+ * The public sessions with how many people are connected.
+ */
+function publicSessions() {
+  return Object.values(listings)
+    .filter(listing => channels[listing.channel])
+    .map(listing => ({
+      ...listing,
+      connected: channels[listing.channel].filter(
+        client => client.readyState === WebSocket.OPEN
+      ).length
+    }))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
 
 /**
  * ICE servers for WebRTC. With TURN_SECRET, short-lived TURN credentials are
@@ -230,6 +304,11 @@ wss.on("connection", function connection(ws, req) {
     metrics.connection_terminated_host.inc();
     return;
   }
+  // players the host removed can't come back
+  if (bans[ws.channel] && bans[ws.channel].has(ws.playerId)) {
+    ws.close(1000, "The Storyteller removed you from this session.");
+    return;
+  }
   ws.isAlive = true;
   ws.pingStart = new Date().getTime();
   ws.counter = 0;
@@ -249,6 +328,8 @@ wss.on("connection", function connection(ws, req) {
     if (!channel) return;
     const index = channel.indexOf(ws);
     if (index >= 0) channel.splice(index, 1);
+    // the session is no longer listed once its host is gone
+    if (ws.playerId === "host") delete listings[ws.channel];
     const stillConnected = channel.some(
       client =>
         client.playerId === ws.playerId && client.readyState === WebSocket.OPEN
@@ -302,6 +383,12 @@ wss.on("connection", function connection(ws, req) {
       .split(",", 1)
       .pop();
     switch (messageType) {
+      case '"listing"':
+        if (ws.playerId === "host") updateListing(ws, data);
+        break;
+      case '"kick"':
+        if (ws.playerId === "host") kick(ws, data);
+        break;
       case '"ping"':
         // ping messages will only be sent host -> all or all -> host
         channels[ws.channel].forEach(function each(client) {
@@ -387,6 +474,8 @@ const interval = setInterval(function ping() {
     ) {
       metrics.channels_list.remove({ name: channel });
       delete channels[channel];
+      delete listings[channel];
+      delete bans[channel];
     }
   }
 }, PING_INTERVAL);
@@ -417,6 +506,16 @@ if (process.env.NODE_ENV !== "development") {
         "Access-Control-Allow-Origin": "*"
       });
       res.end(JSON.stringify({ iceServers: getIceServers() }));
+      return;
+    }
+    // public games that can be joined
+    if (pathname === "/sessions") {
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Access-Control-Allow-Origin": "*"
+      });
+      res.end(JSON.stringify(publicSessions()));
       return;
     }
     // without a bundled frontend, metrics stay available on every path

@@ -18,6 +18,27 @@
         </button>
       </div>
       <div
+        class="notice invite ready-check"
+        v-if="
+          session.isSpectator &&
+          session.readyCheck &&
+          !session.isReady &&
+          isSeated
+        "
+        key="ready-check"
+      >
+        <font-awesome-icon icon="check" />
+        <span>The Storyteller asks if you're ready.</span>
+        <button
+          class="accept"
+          @click="
+            $store.commit('session/setReady', { id: session.readyCheck.id })
+          "
+        >
+          I'm ready
+        </button>
+      </div>
+      <div
         class="notice invite nomination"
         v-for="request in nominationRequests"
         :key="'nomination' + request.id"
@@ -60,6 +81,11 @@ export default {
     ...mapState(["session", "voice"]),
     ...mapGetters("voice", ["nameOf"]),
     ...mapGetters("game", ["nominationsToday"]),
+    isSeated() {
+      return this.$store.state.players.players.some(
+        player => player.id && player.id === this.session.playerId
+      );
+    },
     nominationRequests() {
       if (this.session.isSpectator) return [];
       const { players } = this.$store.state.players;

@@ -131,6 +131,8 @@ export default createStore({
       history: false,
       notes: false,
       profile: false,
+      publicGames: false,
+      participants: false,
       voiceSettings: false
     },
     edition: editionJSONbyId.get("tb"),

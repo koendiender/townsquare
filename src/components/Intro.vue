@@ -9,7 +9,11 @@
         <font-awesome-icon icon="cog" /> Menu
       </span>
       on the top right or by pressing <b>[A]</b>. You can also join a game
-      session by pressing <b>[J]</b>.<br />
+      session by pressing <b>[J]</b>, or
+      <span class="button" @click="toggleModal('publicGames')">
+        <font-awesome-icon icon="globe" /> browse public games
+      </span>
+      <br />
       <div class="footer">
         This project is free and open source and can be found on
         <a href="https://github.com/bra1n/townsquare" target="_blank">GitHub</a
@@ -38,7 +42,7 @@ export default {
       language: window.navigator.userLanguage || window.navigator.language
     };
   },
-  methods: mapMutations(["toggleMenu"])
+  methods: mapMutations(["toggleMenu", "toggleModal"])
 };
 </script>
 

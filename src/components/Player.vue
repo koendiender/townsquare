@@ -119,6 +119,14 @@
         @click="editNote"
       />
 
+      <!-- Ready check -->
+      <font-awesome-icon
+        v-if="isReady"
+        icon="check"
+        class="ready"
+        title="Ready"
+      />
+
       <!-- Claimed seat icon -->
       <font-awesome-icon
         icon="chair"
@@ -358,6 +366,15 @@ export default {
     index: function () {
       return this.players.indexOf(this.player);
     },
+    isReady() {
+      const { readyCheck } = this.session;
+      return (
+        !this.session.isSpectator &&
+        !!readyCheck &&
+        !!this.player.id &&
+        readyCheck.readyIds.includes(this.player.id)
+      );
+    },
     note() {
       return this.$store.state.profile.playerNotes[this.player.name] || "";
     },
@@ -458,7 +475,11 @@ export default {
       if (
         this.session.isSpectator &&
         property !== "reminders" &&
-        property !== "pronouns"
+        property !== "pronouns" &&
+        !(
+          this.session.isCoStoryteller &&
+          ["isDead", "isVoteless"].includes(property)
+        )
       )
         return;
       this.$store.commit("players/update", {
@@ -996,6 +1017,17 @@ li.move:not(.from) .player .overlay svg.move {
       0 0 0 4px #3ddc84,
       0 0 20px 4px #3ddc84;
   }
+}
+
+// answered the ready check
+.player > .ready {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  color: #3ddc84;
+  font-size: 150%;
+  filter: drop-shadow(0 0 3px black);
 }
 
 // private note

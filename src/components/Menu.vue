@@ -169,6 +169,10 @@
           <template v-if="!session.sessionId">
             <li @click="hostSession">Host (Storyteller)<em>[H]</em></li>
             <li @click="joinSession">Join (Player)<em>[J]</em></li>
+            <li @click="toggleModal('publicGames')">
+              Browse public games
+              <em><font-awesome-icon icon="globe" /></em>
+            </li>
           </template>
           <template v-else>
             <li v-if="session.ping">
@@ -182,6 +186,35 @@
             <li v-if="!session.isSpectator" @click="distributeRoles">
               Send Characters
               <em><font-awesome-icon icon="theater-masks" /></em>
+            </li>
+            <template v-if="!session.isSpectator">
+              <li @click="togglePublic">
+                List in public games
+                <em>
+                  <font-awesome-icon
+                    :icon="[
+                      'fas',
+                      session.isPublic ? 'check-square' : 'square'
+                    ]"
+                  />
+                </em>
+              </li>
+              <li @click="toggleModal('participants')">
+                Participants
+                <em>{{ session.participants.length }}</em>
+              </li>
+              <li @click="toggleReadyCheck">
+                {{ session.readyCheck ? "End ready check" : "Ready check" }}
+                <em v-if="session.readyCheck">
+                  {{ session.readyCheck.readyIds.length }} /
+                  {{ session.participants.length }}
+                </em>
+                <em v-else><font-awesome-icon icon="check" /></em>
+              </li>
+            </template>
+            <li v-if="session.isCoStoryteller" class="co-st">
+              <small>You are a co-Storyteller</small>
+              <em><font-awesome-icon icon="book-open" /></em>
             </li>
             <li
               v-if="session.voteHistory.length || !session.isSpectator"
@@ -385,6 +418,27 @@ export default {
         this.$store.commit("session/setSessionId", sessionId);
         this.copySessionUrl();
       }
+    },
+    togglePublic() {
+      if (this.session.isSpectator) return;
+      if (this.session.isPublic) {
+        this.$store.commit("session/setPublic", { isPublic: false });
+        return;
+      }
+      const name = prompt(
+        "Name of your game in the public list",
+        this.session.publicName || `${this.edition.name || "Custom"} game`
+      );
+      if (name) {
+        this.$store.commit("session/setPublic", { isPublic: true, name });
+      }
+    },
+    toggleReadyCheck() {
+      if (this.session.isSpectator) return;
+      this.$store.commit(
+        "session/setReadyCheck",
+        this.session.readyCheck ? null : { id: Date.now(), readyIds: [] }
+      );
     },
     copySessionUrl() {
       const url = window.location.href.split("#")[0];
