@@ -1,0 +1,18 @@
+{
+  "name": "townsquare-server",
+  "version": "2.16.2",
+  "description": "Blood on the Clocktower Town Square live session server",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": "^22 || ^24 || >=26"
+  },
+  "dependencies": {
+    "@prometheus-io/client": "^0.16.1",
+    "ws": "^8.23.3"
+  },
+  "license": "GPL-3.0"
+}

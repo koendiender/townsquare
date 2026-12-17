@@ -1,4 +1,5 @@
 const fs = require("fs");
+const http = require("http");
 const https = require("https");
 const WebSocket = require("ws");
 const client = require("@prometheus-io/client");
@@ -12,14 +13,19 @@ register.setDefaultLabels({
 
 const PING_INTERVAL = 30000; // 30 seconds
 
-const options = {};
+const PORT = parseInt(process.env.PORT, 10) || 8080;
+const CERT_FILE = process.env.CERT_FILE || "cert.pem";
+const KEY_FILE = process.env.KEY_FILE || "key.pem";
 
-if (process.env.NODE_ENV !== "development") {
-  options.cert = fs.readFileSync("cert.pem");
-  options.key = fs.readFileSync("key.pem");
-}
-
-const server = https.createServer(options);
+// serve TLS directly when a certificate is present, otherwise fall back to
+// plain HTTP (e.g. when running in a container behind a TLS-terminating proxy)
+const useTls = fs.existsSync(CERT_FILE) && fs.existsSync(KEY_FILE);
+const server = useTls
+  ? https.createServer({
+      cert: fs.readFileSync(CERT_FILE),
+      key: fs.readFileSync(KEY_FILE)
+    })
+  : http.createServer();
 const wss = new WebSocket.Server({
   ...(process.env.NODE_ENV === "development" ? { port: 8081 } : { server }),
   verifyClient: info =>
@@ -253,10 +259,23 @@ wss.on("close", function close() {
 
 // prod mode with stats API
 if (process.env.NODE_ENV !== "development") {
-  console.log("server starting");
-  server.listen(8080);
+  console.log(
+    `server starting on port ${PORT} (${useTls ? "https/wss" : "http/ws"})`
+  );
+  server.listen(PORT);
   server.on("request", (req, res) => {
     res.setHeader("Content-Type", register.contentType);
     register.metrics().then(out => res.end(out));
   });
 }
+
+// shut down cleanly when the process is stopped (e.g. by Docker)
+function shutdown(signal) {
+  console.log(`received ${signal}, shutting down`);
+  wss.clients.forEach(ws => ws.close(1001, "Server shutting down"));
+  wss.close();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);

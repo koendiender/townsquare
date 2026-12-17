@@ -38,6 +38,42 @@ This will make the backend server available at your domain on port 8080.
 If you want to have it automatically recover on crash or server restart,
 you could use [pm2](https://pm2.keymetrics.io/) with the provided `ecosystem.config.js`
 
+### Docker
+
+The server can also run in a container. The frontend is served
+separately (e.g. from GitHub Pages), so the image only contains the backend.
+Build it from the project root:
+
+```shell
+docker build -t townsquare-server server
+```
+
+**Behind a reverse proxy (recommended):** if no certificate is present, the
+server speaks plain HTTP/WS, so let a proxy such as Caddy, Traefik or nginx
+terminate TLS and forward to port 8080:
+
+```shell
+docker run -d --restart unless-stopped -p 8080:8080 townsquare-server
+```
+
+**With your own certificate:** mount `cert.pem` and `key.pem` into `/app` and
+the server serves HTTPS/WSS itself. The container runs as the unprivileged
+`node` user (uid 1000), so both files must be readable by that user:
+
+```shell
+docker run -d --restart unless-stopped -p 8080:8080 \
+  -v /path/to/cert.pem:/app/cert.pem:ro \
+  -v /path/to/key.pem:/app/key.pem:ro \
+  townsquare-server
+```
+
+Environment variables: `PORT` (default `8080`), `CERT_FILE` and `KEY_FILE`
+(default `cert.pem` / `key.pem`, relative to `/app`).
+Requests to `/` return the Prometheus metrics.
+
+Point the frontend at your server by changing `this._wss` in `/src/store/socket.js`
+(use `wss://` — pages on GitHub Pages are served over HTTPS).
+
 ### Allowing access from different domains
 
 Currently the backend server only accepts connections coming from
