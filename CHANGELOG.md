@@ -1,5 +1,11 @@
 # Release Notes
 
+### Upcoming Version
+- updated all packages to their latest versions, including Vue 3, Vuex 4, Font Awesome 7, ws 8 and ESLint 10
+- the app and server now require Node >= 20
+
+---
+
 ### Version 2.16.2
 - fixed custom script format to support new script tool JSON
 - updated packages to be compatible with Node >= 18 again
