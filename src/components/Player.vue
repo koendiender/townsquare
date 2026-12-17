@@ -229,6 +229,12 @@
               />
             </li>
           </template>
+          <li v-if="canRequestNomination" @click="requestNomination">
+            <font-awesome-icon icon="hand-point-right" />
+            {{
+              player.role.team === "traveler" ? "Call for exile" : "Nominate"
+            }}
+          </li>
           <li
             @click="claimSeat"
             v-if="session.isSpectator"
@@ -334,6 +340,29 @@ export default {
     index: function () {
       return this.players.indexOf(this.player);
     },
+    mySeat() {
+      return this.players.findIndex(
+        p => p.id && p.id === this.session.playerId
+      );
+    },
+    /**
+     * Players in a live session can ask the Storyteller to start a
+     * nomination (or an exile) during the day.
+     */
+    canRequestNomination() {
+      const me = this.players[this.mySeat];
+      if (!this.session.isSpectator || !this.session.sessionId || !me) {
+        return false;
+      }
+      const isExile = this.player.role.team === "traveler";
+      return (
+        this.mySeat !== this.index &&
+        !this.grimoire.isNight &&
+        !this.session.nomination &&
+        !this.$store.state.game.pendingNomination &&
+        (!me.isDead || isExile)
+      );
+    },
     voteLocked: function () {
       const session = this.session;
       const players = this.players.length;
@@ -438,6 +467,28 @@ export default {
     },
     cancel() {
       this.$emit("trigger", ["cancel"]);
+    },
+    requestNomination() {
+      this.isMenuOpen = false;
+      if (!this.canRequestNomination) return;
+      const nomination = [this.mySeat, this.index];
+      this.$store.commit("game/setPendingNomination", nomination);
+      this.$store.$session.requestNomination(nomination);
+      this.$store.commit(
+        "voice/addNotice",
+        "You asked the Storyteller to start your nomination."
+      );
+      // stop waiting if the Storyteller doesn't answer
+      setTimeout(() => {
+        const pending = this.$store.state.game.pendingNomination;
+        if (
+          pending &&
+          pending[0] === nomination[0] &&
+          pending[1] === nomination[1]
+        ) {
+          this.$store.commit("game/setPendingNomination", null);
+        }
+      }, 60 * 1000);
     },
     claimSeat() {
       this.isMenuOpen = false;

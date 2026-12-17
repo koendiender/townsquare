@@ -18,6 +18,27 @@
         </button>
       </div>
       <div
+        class="notice invite nomination"
+        v-for="request in nominationRequests"
+        :key="'nomination' + request.id"
+      >
+        <font-awesome-icon icon="hand-point-right" />
+        <span>
+          <strong>{{ request.nominatorName }}</strong>
+          {{ request.isExile ? "calls for the exile of" : "nominates" }}
+          <strong>{{ request.nomineeName }}</strong>
+          <small v-if="request.warning"><br />{{ request.warning }}</small>
+        </span>
+        <button
+          class="accept"
+          :disabled="!!session.nomination"
+          @click="acceptNomination(request)"
+        >
+          Start
+        </button>
+        <button @click="declineNomination(request)">Decline</button>
+      </div>
+      <div
         class="notice"
         v-for="notice in voice.notices"
         :key="notice.id"
@@ -37,7 +58,52 @@ const NOTICE_DURATION = 5000;
 export default {
   computed: {
     ...mapState(["session", "voice"]),
-    ...mapGetters("voice", ["nameOf"])
+    ...mapGetters("voice", ["nameOf"]),
+    ...mapGetters("game", ["nominationsToday"]),
+    nominationRequests() {
+      if (this.session.isSpectator) return [];
+      const { players } = this.$store.state.players;
+      const { nominators, nominees } = this.nominationsToday;
+      return this.$store.state.game.nominationRequests
+        .filter(
+          ({ nominator, nominee }) => players[nominator] && players[nominee]
+        )
+        .map(request => {
+          const nominator = players[request.nominator];
+          const nominee = players[request.nominee];
+          const isExile = nominee.role.team === "traveler";
+          let warning = "";
+          if (!isExile && nominators.includes(nominator.name)) {
+            warning = `${nominator.name} already nominated today.`;
+          } else if (!isExile && nominees.includes(nominee.name)) {
+            warning = `${nominee.name} was already nominated today.`;
+          } else if (!isExile && nominator.isDead) {
+            warning = `${nominator.name} is dead.`;
+          }
+          return {
+            ...request,
+            isExile,
+            warning,
+            nominatorName: nominator.name,
+            nomineeName: nominee.name,
+            playerId: nominator.id
+          };
+        });
+    }
+  },
+  methods: {
+    acceptNomination(request) {
+      if (this.session.nomination) return;
+      this.$store.commit("session/nomination", {
+        nomination: [request.nominator, request.nominee]
+      });
+      this.$store.$session.replyNomination(request.playerId, true);
+      this.$store.commit("game/removeNominationRequest", request.id);
+    },
+    declineNomination(request) {
+      this.$store.$session.replyNomination(request.playerId, false);
+      this.$store.commit("game/removeNominationRequest", request.id);
+    }
   },
   watch: {
     "voice.notices"(notices, previous = []) {

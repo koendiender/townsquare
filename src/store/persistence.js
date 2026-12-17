@@ -74,6 +74,14 @@ module.exports = store => {
   } catch (e) {
     console.warn("couldn't load voice settings", e);
   }
+  /**** Game: day counter and log *****/
+  try {
+    const game = JSON.parse(localStorage.getItem("game") || "{}");
+    if (game.day) store.commit("game/setDay", game.day);
+    if (game.log) store.commit("game/setLog", game.log);
+  } catch (e) {
+    console.warn("couldn't load the game log", e);
+  }
   /**** Session related data *****/
   if (localStorage.getItem("playerId")) {
     store.commit("session/setPlayerId", localStorage.getItem("playerId"));
@@ -205,6 +213,16 @@ module.exports = store => {
             isCamOn: state.voice.isCamOn,
             isMicOn: state.voice.isMicOn
           })
+        );
+        break;
+      case "game/setDay":
+      case "game/addLog":
+      case "game/removeLog":
+      case "game/setLog":
+      case "game/reset":
+        localStorage.setItem(
+          "game",
+          JSON.stringify({ day: state.game.day, log: state.game.log })
         );
         break;
       case "session/setPlayerId":

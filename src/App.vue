@@ -36,6 +36,9 @@
     <VoteHistoryModal />
     <GameStateModal />
     <VoiceSettingsModal />
+    <TimerModal />
+    <GameLogModal />
+    <GameTimer />
     <VoiceBar />
     <ChatPanel />
     <VoiceNotices />
@@ -64,9 +67,15 @@ import VoiceSettingsModal from "@/components/modals/VoiceSettingsModal";
 import VoiceBar from "@/components/voice/VoiceBar";
 import ChatPanel from "@/components/voice/ChatPanel";
 import VoiceNotices from "@/components/voice/VoiceNotices";
+import TimerModal from "@/components/modals/TimerModal";
+import GameLogModal from "@/components/modals/GameLogModal";
+import GameTimer from "@/components/GameTimer";
 
 export default {
   components: {
+    TimerModal,
+    GameLogModal,
+    GameTimer,
     VoiceSettingsModal,
     VoiceBar,
     ChatPanel,
@@ -123,6 +132,9 @@ export default {
           break;
         case "n":
           this.$store.commit("toggleModal", "nightOrder");
+          break;
+        case "l":
+          this.$store.commit("toggleModal", "gameLog");
           break;
         case "e":
           if (this.session.isSpectator) return;

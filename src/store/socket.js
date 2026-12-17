@@ -188,6 +188,7 @@ class LiveSession {
           );
         }
         this._store.commit("session/nomination", { nomination: params });
+        if (params) this._store.commit("game/setPendingNomination", null);
         break;
       case "swap":
         if (!this._isSpectator) return;
@@ -244,6 +245,31 @@ class LiveSession {
       case "comms":
         if (!this._isSpectator) return;
         this._store.commit("voice/setComms", params);
+        break;
+      case "day":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setDay", params);
+        break;
+      case "log":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setLog", params);
+        break;
+      case "logAdd":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setLog", [
+          ...this._store.state.game.log,
+          params
+        ]);
+        break;
+      case "timer":
+        if (!this._isSpectator) return;
+        this._store.commit("game/setTimer", params);
+        break;
+      case "nominate":
+        this._handleNominationRequest(params);
+        break;
+      case "nominationReply":
+        this._handleNominationReply(params);
         break;
     }
   }
@@ -323,6 +349,9 @@ class LiveSession {
         markedPlayer: session.markedPlayer,
         comms: this._store.state.voice.comms,
         fabled: fabled.map(f => (f.isCustom ? f : { id: f.id })),
+        day: this._store.state.game.day,
+        log: this._store.getters["game/publicLog"],
+        timer: this._timerPayload(),
         ...(session.nomination ? { votes: session.votes } : {})
       });
     }
@@ -347,7 +376,10 @@ class LiveSession {
       isVoteInProgress,
       markedPlayer,
       fabled,
-      comms
+      comms,
+      day,
+      log,
+      timer
     } = data;
     const players = this._store.state.players.players;
     // adjust number of players
@@ -403,6 +435,9 @@ class LiveSession {
       });
       this._store.commit("session/setMarkedPlayer", markedPlayer);
       this._store.commit("voice/setComms", comms);
+      this._store.commit("game/setDay", day);
+      this._store.commit("game/setLog", log);
+      this._store.commit("game/setTimer", timer);
       this._store.commit("players/setFabled", {
         fabled: fabled.map(f => this._store.state.fabled.get(f.id) || f)
       });
@@ -858,6 +893,110 @@ class LiveSession {
   }
 
   /**
+   * Send the day counter. ST only
+   */
+  sendDay() {
+    if (this._isSpectator) return;
+    this._send("day", this._store.state.game.day);
+  }
+
+  /**
+   * Send the public game log, or a single new public entry. ST only
+   * @param entry optional new entry
+   */
+  sendLog(entry) {
+    if (this._isSpectator) return;
+    if (entry) {
+      if (!entry.isPrivate) this._send("logAdd", entry);
+    } else {
+      this._send("log", this._store.getters["game/publicLog"]);
+    }
+  }
+
+  /**
+   * The running timer, with the time left instead of the local end time.
+   * @returns {null|{label, duration, remaining}}
+   * @private
+   */
+  _timerPayload() {
+    const { timer } = this._store.state.game;
+    if (!timer) return null;
+    return {
+      label: timer.label,
+      duration: timer.duration,
+      remaining: Math.max(0, timer.endsAt - Date.now())
+    };
+  }
+
+  /**
+   * Send the timer. ST only
+   */
+  sendTimer() {
+    if (this._isSpectator) return;
+    this._send("timer", this._timerPayload());
+  }
+
+  /**
+   * Ask the Storyteller to start a nomination. Player only
+   * @param nomination [nominator, nominee] seat indices
+   */
+  requestNomination(nomination) {
+    if (!this._isSpectator) return;
+    this._sendDirect("host", "nominate", {
+      nomination,
+      playerId: this._store.state.session.playerId
+    });
+  }
+
+  /**
+   * A player asks for a nomination. Only players can nominate from their own
+   * seat. ST only
+   * @param nomination
+   * @param playerId
+   * @private
+   */
+  _handleNominationRequest({ nomination, playerId } = {}) {
+    if (this._isSpectator || !Array.isArray(nomination)) return;
+    const { players } = this._store.state.players;
+    const [nominator, nominee] = nomination;
+    if (
+      !players[nominator] ||
+      !players[nominee] ||
+      !playerId ||
+      players[nominator].id !== playerId
+    ) {
+      return;
+    }
+    this._store.commit("game/addNominationRequest", { nominator, nominee });
+  }
+
+  /**
+   * Tell a player whether their nomination was accepted. ST only
+   * @param playerId
+   * @param accepted
+   */
+  replyNomination(playerId, accepted) {
+    if (this._isSpectator || !playerId) return;
+    this._sendDirect(playerId, "nominationReply", { accepted });
+  }
+
+  /**
+   * The Storyteller answered this player's nomination. Player only
+   * @param accepted
+   * @private
+   */
+  _handleNominationReply({ accepted } = {}) {
+    if (!this._isSpectator) return;
+    this._store.commit("game/setPendingNomination", null);
+    if (!accepted) {
+      this._store.commit(
+        "voice/addNotice",
+        "The Storyteller declined your nomination."
+      );
+    }
+  }
+
+  /**
    * Swap two player seats. ST only
    * @param payload
    */
@@ -890,6 +1029,7 @@ export default store => {
   const session = new LiveSession(store);
   const voice = session.voice;
   store.$voice = voice;
+  store.$session = session;
   let currentSessionId = store.state.session.sessionId;
 
   // listen to mutations
@@ -1003,6 +1143,24 @@ export default store => {
       case "players/clear":
       case "players/add":
         session.sendGamestate("", true);
+        break;
+      case "game/setDay":
+        session.sendDay();
+        break;
+      case "game/addLog":
+        session.sendLog(state.game.log[state.game.log.length - 1] || undefined);
+        break;
+      case "game/removeLog":
+      case "game/setLog":
+        session.sendLog();
+        break;
+      case "game/reset":
+        session.sendDay();
+        session.sendLog();
+        session.sendTimer();
+        break;
+      case "game/setTimer":
+        session.sendTimer();
         break;
       case "players/update":
         if (payload.property === "pronouns") {

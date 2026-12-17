@@ -31,6 +31,7 @@
       <ul>
         <li class="tabs" :class="tab">
           <font-awesome-icon icon="book-open" @click="tab = 'grimoire'" />
+          <font-awesome-icon icon="scroll" @click="tab = 'game'" />
           <font-awesome-icon icon="broadcast-tower" @click="tab = 'session'" />
           <font-awesome-icon
             icon="users"
@@ -106,6 +107,23 @@
               ><font-awesome-icon
                 :icon="['fas', grimoire.isMuted ? 'volume-mute' : 'volume-up']"
             /></em>
+          </li>
+        </template>
+
+        <template v-if="tab === 'game'">
+          <!-- Game -->
+          <li class="headline">Game · {{ phaseName }}</li>
+          <li @click="toggleModal('gameLog')">
+            Game log
+            <em>[L]</em>
+          </li>
+          <li v-if="!session.isSpectator" @click="toggleModal('timer')">
+            Start a timer
+            <em><font-awesome-icon icon="hourglass-half" /></em>
+          </li>
+          <li v-if="!session.isSpectator" @click="newGame">
+            New game
+            <em><font-awesome-icon icon="redo-alt" /></em>
           </li>
         </template>
 
@@ -280,12 +298,13 @@
 </template>
 
 <script>
-import { mapMutations, mapState } from "vuex";
+import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   computed: {
     ...mapState(["grimoire", "session", "edition", "voice"]),
     ...mapState("players", ["players"]),
+    ...mapGetters("game", ["phaseName"]),
     seatedIds() {
       return this.players.filter(({ id }) => id).map(({ id }) => id);
     },
@@ -408,6 +427,22 @@ export default {
     clearRoles() {
       if (confirm("Are you sure you want to remove all player roles?")) {
         this.$store.dispatch("players/clearRoles");
+      }
+    },
+    newGame() {
+      if (this.session.isSpectator) return;
+      if (
+        confirm(
+          "Start a new game? The day counter, game log, timer and vote history are cleared. Players and characters stay."
+        )
+      ) {
+        if (this.session.nomination) {
+          this.$store.commit("session/nomination");
+        }
+        this.$store.commit("session/clearVoteHistory");
+        this.$store.commit("session/setMarkedPlayer", -1);
+        this.$store.commit("toggleNight", false);
+        this.$store.commit("game/reset");
       }
     },
     toggleNight() {
@@ -564,6 +599,7 @@ export default {
           }
         }
         &.grimoire .fa-book-open,
+        &.game .fa-scroll,
         &.players .fa-users,
         &.characters .fa-masks-theater,
         &.session .fa-tower-broadcast,

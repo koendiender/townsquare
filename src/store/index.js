@@ -4,6 +4,8 @@ import socket from "./socket";
 import players from "./modules/players";
 import session from "./modules/session";
 import voice from "./modules/voice";
+import game from "./modules/game";
+import gameLog from "./gameLog";
 import editionJSON from "../editions.json";
 import rolesJSON from "../roles.json";
 import fabledJSON from "../fabled.json";
@@ -95,7 +97,8 @@ export default createStore({
   modules: {
     players,
     session,
-    voice
+    voice,
+    game
   },
   state: {
     grimoire: {
@@ -119,6 +122,8 @@ export default createStore({
       role: false,
       roles: false,
       voteHistory: false,
+      timer: false,
+      gameLog: false,
       voiceSettings: false
     },
     edition: editionJSONbyId.get("tb"),
@@ -266,5 +271,5 @@ export default createStore({
       state.modals.edition = false;
     }
   },
-  plugins: [persistence, socket]
+  plugins: [persistence, gameLog, socket]
 });

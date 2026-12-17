@@ -61,9 +61,11 @@
           :icon="teams.traveler > 1 ? 'user-friends' : 'user'"
         />
       </span>
-      <span v-if="grimoire.isNight">
-        Night phase
-        <font-awesome-icon :icon="['fas', 'cloud-moon']" />
+      <span v-if="grimoire.isNight || game.day">
+        {{ phaseName }}
+        <font-awesome-icon
+          :icon="['fas', grimoire.isNight ? 'cloud-moon' : 'sun']"
+        />
       </span>
     </li>
   </ul>
@@ -71,7 +73,7 @@
 
 <script>
 import gameJSON from "./../game";
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 
 export default {
   computed: {
@@ -90,7 +92,8 @@ export default {
           ).length
       };
     },
-    ...mapState(["edition", "grimoire"]),
+    ...mapState(["edition", "grimoire", "game"]),
+    ...mapGetters("game", ["phaseName"]),
     ...mapState("players", ["players"])
   }
 };
