@@ -54,6 +54,33 @@
       <b>{{
         $t("Only load custom JSON files from sources that you trust!")
       }}</b>
+      <template v-if="profile.scripts.length">
+        <h3>{{ $t("My scripts") }}</h3>
+        <input
+          v-if="profile.scripts.length > 5"
+          class="search"
+          v-model="search"
+          :placeholder="$t('Search by name or author')"
+        />
+        <ul class="my-scripts">
+          <li v-for="item in myScripts" :key="item.index">
+            <span class="name" @click="parseRoles(item.script.roles, false)">
+              {{ item.script.name || $t("Unnamed script") }}
+              <em v-if="item.script.author">
+                {{ $t("by ") }}{{ item.script.author }}
+              </em>
+              <small>
+                · {{ $t("{count} characters", { count: item.count }) }}
+              </small>
+            </span>
+            <font-awesome-icon
+              icon="times-circle"
+              :title="$t('Remove from my scripts')"
+              @click="removeScript(item.index)"
+            />
+          </li>
+        </ul>
+      </template>
       <h3>{{ $t("Some popular custom scripts:") }}</h3>
       <ul class="scripts">
         <li
@@ -102,6 +129,7 @@ export default {
     return {
       editions: editionJSON,
       isCustom: false,
+      search: "",
       scripts: [
         [
           "Deadly Penance Day",
@@ -130,7 +158,24 @@ export default {
       ]
     };
   },
-  computed: mapState(["modals"]),
+  computed: {
+    ...mapState(["modals", "profile"]),
+    myScripts() {
+      const search = this.search.trim().toLowerCase();
+      return this.profile.scripts
+        .map((script, index) => ({
+          script,
+          index,
+          count: script.roles.filter(role => (role.id || role) !== "_meta")
+            .length
+        }))
+        .filter(
+          ({ script }) =>
+            !search ||
+            `${script.name} ${script.author}`.toLowerCase().includes(search)
+        );
+    }
+  },
   methods: {
     openUpload() {
       this.$refs.upload.click();
@@ -177,8 +222,12 @@ export default {
         alert(this.$t("Error reading custom script: ") + e.message);
       }
     },
-    parseRoles(roles) {
-      if (!roles || !roles.length) return;
+    removeScript(index) {
+      this.$store.commit("profile/removeScript", index);
+    },
+    parseRoles(roles, save = true) {
+      if (!Array.isArray(roles) || !roles.length) return;
+      const original = roles;
       roles = roles.map(role =>
         typeof role === "string" ? { id: role } : role
       );
@@ -186,6 +235,13 @@ export default {
       let meta = {};
       if (metaIndex > -1) {
         meta = roles.splice(metaIndex, 1).pop();
+      }
+      if (save) {
+        this.$store.commit("profile/saveScript", {
+          name: meta.name,
+          author: meta.author,
+          roles: original
+        });
       }
       this.$store.commit("setCustomRoles", roles);
       this.$store.commit(
@@ -237,6 +293,49 @@ ul.editions .edition {
   text-align: center;
   input[type="file"] {
     display: none;
+  }
+  .search {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: white;
+    border-radius: 5px;
+    padding: 5px 8px;
+    width: 50%;
+  }
+  .my-scripts {
+    list-style-type: none;
+    width: 50%;
+    margin: 10px auto;
+    text-align: left;
+    max-height: 30vh;
+    overflow-y: auto;
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 0;
+    }
+    .name {
+      cursor: pointer;
+      font-size: 120%;
+      &:hover {
+        color: red;
+      }
+    }
+    em,
+    small {
+      opacity: 0.7;
+      font-size: 80%;
+    }
+    svg {
+      cursor: pointer;
+      opacity: 0.6;
+      &:hover {
+        opacity: 1;
+        color: red;
+      }
+    }
   }
   .scripts {
     list-style-type: disc;

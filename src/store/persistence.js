@@ -92,6 +92,7 @@ module.exports = store => {
     store.commit("profile/setProfile", profile);
     store.commit("profile/setNotes", profile.notes);
     store.commit("profile/setPlayerNotes", profile.playerNotes);
+    store.commit("profile/setScripts", profile.scripts);
   } catch (e) {
     console.warn("couldn't load the profile", e);
   }
@@ -248,6 +249,8 @@ module.exports = store => {
       case "profile/setPlayerNote":
       case "profile/setPlayerNotes":
       case "profile/clearNotes":
+      case "profile/saveScript":
+      case "profile/removeScript":
         localStorage.setItem("profile", JSON.stringify(state.profile));
         break;
       case "session/setPlayerId":

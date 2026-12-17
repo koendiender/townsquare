@@ -9,8 +9,12 @@ const state = () => ({
   // free-form notes about the game
   notes: "",
   // notes about players, by player name
-  playerNotes: {}
+  playerNotes: {},
+  // custom scripts loaded in this browser, newest first
+  scripts: []
 });
+
+const MAX_SCRIPTS = 50;
 
 const mutations = {
   setProfile(state, { name, pronouns, language } = {}) {
@@ -33,6 +37,30 @@ const mutations = {
   setPlayerNotes(state, playerNotes) {
     state.playerNotes =
       playerNotes && typeof playerNotes === "object" ? playerNotes : {};
+  },
+  /**
+   * Remember a loaded custom script. A script with the same name and
+   * author replaces the older copy.
+   * @param state
+   * @param script { name, author, roles: the script's JSON }
+   */
+  saveScript(state, { name, author, roles }) {
+    if (!Array.isArray(roles) || !roles.length) return;
+    name = String(name || "").substr(0, 100);
+    author = String(author || "").substr(0, 100);
+    const scripts = state.scripts.filter(
+      script => script.name !== name || script.author !== author
+    );
+    scripts.unshift({ name, author, roles, savedAt: Date.now() });
+    state.scripts = scripts.slice(0, MAX_SCRIPTS);
+  },
+  removeScript(state, index) {
+    state.scripts.splice(index, 1);
+  },
+  setScripts(state, scripts) {
+    state.scripts = Array.isArray(scripts)
+      ? scripts.filter(script => script && Array.isArray(script.roles))
+      : [];
   },
   clearNotes(state) {
     state.notes = "";
