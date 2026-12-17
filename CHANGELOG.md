@@ -3,6 +3,7 @@
 ### Upcoming Version
 - updated all packages to their latest versions, including Vue 3, Vuex 4, Font Awesome 7, ws 8 and ESLint 10
 - the app and server now require Node >= 20
+- updated Sass to v2, GitHub Actions (checkout, setup-node, pages deploy, changelog checker) to their latest versions and CI to Node 26
 
 ---
 
