@@ -3,8 +3,9 @@
 ### Upcoming Version
 - updated all packages to their latest versions, including Vue 3, Vuex 4, Font Awesome 7, ws 8 and ESLint 10
 - the app and server now require Node >= 20
-- updated Sass to v2, GitHub Actions (checkout, setup-node, pages deploy, changelog checker) to their latest versions and CI to Node 26
+- updated GitHub Actions (checkout, setup-node, pages deploy, changelog checker) to their latest versions and CI to Node 26
 - replaced the deprecated prom-client with its successor @prometheus-io/client, so the server now requires Node 22, 24 or >= 26
+- kept Sass on v1, because sass-loader does not support Sass v2 yet and `npm install` failed with it
 
 ---
 
