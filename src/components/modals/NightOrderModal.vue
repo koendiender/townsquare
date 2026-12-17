@@ -41,15 +41,7 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
-                role.image && grimoire.isImageOptIn
-                  ? role.image
-                  : require(
-                      '../../assets/icons/' +
-                        (role.imageAlt || role.id) +
-                        '.png'
-                    )
-              })`
+              backgroundImage: `url(${$tokenImage(role)})`
             }"
           ></span>
           <span class="reminder" v-if="role.firstNightReminder">
@@ -68,15 +60,7 @@
             class="icon"
             v-if="role.id"
             :style="{
-              backgroundImage: `url(${
-                role.image && grimoire.isImageOptIn
-                  ? role.image
-                  : require(
-                      '../../assets/icons/' +
-                        (role.imageAlt || role.id) +
-                        '.png'
-                    )
-              })`
+              backgroundImage: `url(${$tokenImage(role)})`
             }"
           ></span>
           <span class="name">
@@ -104,6 +88,7 @@
 
 <script>
 import Modal from "./Modal";
+import nightsheet from "../../nightsheet.json";
 import { mapMutations, mapState } from "vuex";
 
 export default {
@@ -119,7 +104,7 @@ export default {
           {
             id: "evil",
             name: "Minion info",
-            firstNight: 5,
+            firstNight: nightsheet.firstNight.minioninfo,
             team: "minion",
             players: this.players.filter(p => p.role.team === "minion"),
             firstNightReminder:
@@ -129,7 +114,7 @@ export default {
           {
             id: "evil",
             name: "Demon info & bluffs",
-            firstNight: 8,
+            firstNight: nightsheet.firstNight.demoninfo,
             team: "demon",
             players: this.players.filter(p => p.role.team === "demon"),
             firstNightReminder:

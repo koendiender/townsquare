@@ -15,15 +15,7 @@
         <span
           class="icon"
           :style="{
-            backgroundImage: `url(${
-              reminder.image && grimoire.isImageOptIn
-                ? reminder.image
-                : require(
-                    '../../assets/icons/' +
-                      (reminder.imageAlt || reminder.role) +
-                      '.png'
-                  )
-            })`
+            backgroundImage: `url(${$tokenImage(reminder)})`
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>

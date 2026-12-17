@@ -1,11 +1,18 @@
 <template>
   <Modal v-if="modals.fabled && fabled.length" @close="toggleModal('fabled')">
-    <h3>Choose a fabled character to add to the game</h3>
-    <ul class="tokens">
-      <li v-for="role in fabled" :key="role.id" @click="setFabled(role)">
-        <Token :role="role" />
-      </li>
-    </ul>
+    <template v-for="group in groups" :key="group.team">
+      <h3 v-if="group.roles.length">{{ group.title }}</h3>
+      <ul class="tokens" v-if="group.roles.length">
+        <li
+          v-for="role in group.roles"
+          :key="role.id"
+          @click="setFabled(role)"
+          :title="role.ability"
+        >
+          <Token :role="role" />
+        </li>
+      </ul>
+    </template>
   </Modal>
 </template>
 
@@ -29,6 +36,20 @@ export default {
         }
       });
       return fabled;
+    },
+    groups() {
+      return [
+        {
+          team: "fabled",
+          title: "Add a Fabled character to the game",
+          roles: this.fabled.filter(role => role.team !== "loric")
+        },
+        {
+          team: "loric",
+          title: "Add a Loric character to the game",
+          roles: this.fabled.filter(role => role.team === "loric")
+        }
+      ];
     }
   },
   methods: {

@@ -1,0 +1,12 @@
+{
+  "firstNight": {
+    "dusk": 0,
+    "minioninfo": 19,
+    "demoninfo": 23,
+    "dawn": 77
+  },
+  "otherNight": {
+    "dusk": 0,
+    "dawn": 97
+  }
+}

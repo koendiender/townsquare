@@ -7,7 +7,7 @@ import voice from "./modules/voice";
 import editionJSON from "../editions.json";
 import rolesJSON from "../roles.json";
 import fabledJSON from "../fabled.json";
-import jinxesJSON from "../hatred.json";
+import jinxesJSON from "../jinxes.json";
 
 // helper functions
 const getRolesByEdition = (edition = editionJSON[0]) => {
@@ -48,6 +48,9 @@ const toggle =
     }
   };
 
+// Fabled and Loric aren't assigned to players, they affect the whole game
+const isGlobalTeam = team => team === "fabled" || team === "loric";
+
 const clean = id => id.toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
 
 // global data maps
@@ -60,17 +63,12 @@ const fabled = new Map(fabledJSON.map(role => [role.id, role]));
 // jinxes
 let jinxes = {};
 try {
-  // Note: can't fetch live list due to lack of CORS headers
-  // fetch("https://bloodontheclocktower.com/script/data/hatred.json")
-  //   .then(res => res.json())
-  //   .then(jinxesJSON => {
   jinxes = new Map(
-    jinxesJSON.map(({ id, hatred }) => [
+    jinxesJSON.map(({ id, jinx }) => [
       clean(id),
-      new Map(hatred.map(({ id, reason }) => [clean(id), reason]))
+      new Map(jinx.map(({ id, reason }) => [clean(id), reason]))
     ])
   );
-  // });
 } catch (e) {
   console.error("couldn't load jinxes", e);
 }
@@ -227,7 +225,9 @@ export default createStore({
               outsider: "outsider",
               minion: "minion",
               demon: "evil",
-              fabled: "fabled"
+              fabled: "fabled",
+              loric: "loric",
+              traveler: "traveler"
             }[role.team] || "custom";
           role.firstNight = Math.abs(role.firstNight);
           role.otherNight = Math.abs(role.otherNight);
@@ -240,12 +240,12 @@ export default createStore({
       // convert to Map without Fabled
       state.roles = new Map(
         processedRoles
-          .filter(role => role.team !== "fabled")
+          .filter(role => !isGlobalTeam(role.team))
           .map(role => [role.id, role])
       );
       // update Fabled to include custom Fabled from this script
       state.fabled = new Map([
-        ...processedRoles.filter(r => r.team === "fabled").map(r => [r.id, r]),
+        ...processedRoles.filter(r => isGlobalTeam(r.team)).map(r => [r.id, r]),
         ...fabledJSON.map(role => [role.id, role])
       ]);
       // update extraTravelers map to only show travelers not in this script

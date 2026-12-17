@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import App from "./App";
 import store from "./store";
+import { iconUrl, tokenImage } from "./icons";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { fas } from "@fortawesome/free-solid-svg-icons";
 import { fab } from "@fortawesome/free-brands-svg-icons";
@@ -71,7 +72,9 @@ library.add(
   ...faIcons.map(i => fas["fa" + i]),
   ...fabIcons.map(i => fab["fa" + i])
 );
-createApp(App)
-  .use(store)
-  .component("font-awesome-icon", FontAwesomeIcon)
-  .mount("#mount");
+const app = createApp(App);
+// character icons: $icon(id) and $tokenImage(role or reminder)
+app.config.globalProperties.$icon = iconUrl;
+app.config.globalProperties.$tokenImage = token =>
+  tokenImage(token, store.state.grimoire.isImageOptIn);
+app.use(store).component("font-awesome-icon", FontAwesomeIcon).mount("#mount");
