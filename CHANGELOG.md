@@ -8,6 +8,8 @@
 - kept Sass on v1, because sass-loader does not support Sass v2 yet and `npm install` failed with it
 - the site is now deployed with the official GitHub Pages actions instead of pushing to a gh-pages branch
 - added a Dockerfile for the live session server; it now serves plain HTTP/WS when no certificate is present (for use behind a TLS proxy), reads `PORT`, `CERT_FILE` and `KEY_FILE` from the environment and shuts down cleanly on SIGTERM
+- the frontend and the live session server now run as one app: the server serves the built frontend (from `dist/`, or `STATIC_DIR`) next to the WebSocket, metrics moved to `/metrics`, and the root `Dockerfile` builds both into a single image
+- the frontend connects to the live session server on its own host by default; set `VUE_APP_WSS` at build time to use another one (the GitHub Pages deploy keeps using `wss://live.botc.koend.nl/`)
 
 ---
 
