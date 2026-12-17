@@ -39,6 +39,9 @@
     <TimerModal />
     <GameLogModal />
     <GameTimer />
+    <InfoCardModal />
+    <NightHelper />
+    <InfoCard />
     <VoiceBar />
     <ChatPanel />
     <VoiceNotices />
@@ -70,12 +73,18 @@ import VoiceNotices from "@/components/voice/VoiceNotices";
 import TimerModal from "@/components/modals/TimerModal";
 import GameLogModal from "@/components/modals/GameLogModal";
 import GameTimer from "@/components/GameTimer";
+import InfoCardModal from "@/components/modals/InfoCardModal";
+import NightHelper from "@/components/NightHelper";
+import InfoCard from "@/components/InfoCard";
 
 export default {
   components: {
     TimerModal,
     GameLogModal,
     GameTimer,
+    InfoCardModal,
+    NightHelper,
+    InfoCard,
     VoiceSettingsModal,
     VoiceBar,
     ChatPanel,

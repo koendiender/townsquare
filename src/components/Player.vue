@@ -11,7 +11,8 @@
           you: session.sessionId && player.id && player.id === session.playerId,
           'vote-yes': session.votes[index],
           'vote-lock': voteLocked,
-          speaking: isSpeaking
+          speaking: isSpeaking,
+          waking: $store.state.game.wakingPlayers.includes(index)
         },
         player.role.team
       ]"
@@ -175,6 +176,10 @@
             >
               <font-awesome-icon icon="chair" />
               Empty seat
+            </li>
+            <li @click="showInfo">
+              <font-awesome-icon icon="eye" />
+              Show info
             </li>
             <template v-if="!session.nomination">
               <li @click="nominatePlayer()">
@@ -467,6 +472,15 @@ export default {
     },
     cancel() {
       this.$emit("trigger", ["cancel"]);
+    },
+    showInfo() {
+      this.isMenuOpen = false;
+      if (this.session.isSpectator) return;
+      this.$store.commit("game/setInfoDraft", {
+        target: this.index,
+        preset: "youare"
+      });
+      this.$store.commit("toggleModal", "infoCard");
     },
     requestNomination() {
       this.isMenuOpen = false;
@@ -952,6 +966,22 @@ li.move:not(.from) .player .overlay svg.move {
     box-shadow:
       0 0 0 4px #3ddc84,
       0 0 20px 4px #3ddc84;
+  }
+}
+
+// the player wakes in the current step of the night helper
+.player.waking .life {
+  box-shadow:
+    0 0 0 4px #ffd84a,
+    0 0 25px 6px #ffd84a;
+  animation: waking 1.2s infinite alternate;
+}
+@keyframes waking {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.25);
   }
 }
 

@@ -271,6 +271,12 @@ class LiveSession {
       case "nominationReply":
         this._handleNominationReply(params);
         break;
+      case "info":
+        this._handleInfo(params);
+        break;
+      case "infoSeen":
+        this._handleInfoSeen(params);
+        break;
     }
   }
 
@@ -992,6 +998,72 @@ class LiveSession {
       this._store.commit(
         "voice/addNotice",
         "The Storyteller declined your nomination."
+      );
+    }
+  }
+
+  /**
+   * Show an info card to a player, e.g. "This is the Demon". ST only
+   * @param playerId
+   * @param card { title, text, players, rolesTitle, roles, alignment }
+   */
+  sendInfo(playerId, card) {
+    if (this._isSpectator || !playerId) return;
+    this._sendDirect(playerId, "info", {
+      ...card,
+      roles: (card.roles || []).map(role =>
+        role.isCustom ? role : { id: role.id }
+      )
+    });
+  }
+
+  /**
+   * Show an info card from the Storyteller. Player only
+   * @param card
+   * @private
+   */
+  _handleInfo(card) {
+    if (!this._isSpectator || !card || typeof card !== "object") return;
+    const roles = (Array.isArray(card.roles) ? card.roles : []).map(
+      role =>
+        this._store.state.roles.get(role.id) ||
+        this._store.getters.rolesJSONbyId.get(role.id) ||
+        this._store.state.fabled.get(role.id) ||
+        role
+    );
+    this._store.commit("game/setInfoCard", {
+      title: String(card.title || ""),
+      text: String(card.text || ""),
+      rolesTitle: String(card.rolesTitle || ""),
+      alignment: card.alignment || "",
+      players: Array.isArray(card.players) ? card.players.map(String) : [],
+      roles,
+      isFromStoryteller: true
+    });
+  }
+
+  /**
+   * Tell the Storyteller this player closed the info card. Player only
+   */
+  sendInfoSeen() {
+    if (!this._isSpectator) return;
+    this._sendDirect("host", "infoSeen", this._store.state.session.playerId);
+  }
+
+  /**
+   * A player closed the info card. ST only
+   * @param playerId
+   * @private
+   */
+  _handleInfoSeen(playerId) {
+    if (this._isSpectator) return;
+    const player = this._store.state.players.players.find(
+      p => p.id && p.id === playerId
+    );
+    if (player) {
+      this._store.commit(
+        "voice/addNotice",
+        `${player.name} has seen the info.`
       );
     }
   }

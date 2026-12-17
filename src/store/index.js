@@ -124,6 +124,7 @@ export default createStore({
       voteHistory: false,
       timer: false,
       gameLog: false,
+      infoCard: false,
       voiceSettings: false
     },
     edition: editionJSONbyId.get("tb"),

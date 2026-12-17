@@ -117,6 +117,20 @@
             Game log
             <em>[L]</em>
           </li>
+          <li
+            v-if="!session.isSpectator && players.length"
+            @click="$store.commit('game/toggleNightHelper')"
+          >
+            Night helper
+            <em><font-awesome-icon icon="cloud-moon" /></em>
+          </li>
+          <li
+            v-if="!session.isSpectator && players.length"
+            @click="toggleModal('infoCard')"
+          >
+            Show info to a player
+            <em><font-awesome-icon icon="eye" /></em>
+          </li>
           <li v-if="!session.isSpectator" @click="toggleModal('timer')">
             Start a timer
             <em><font-awesome-icon icon="hourglass-half" /></em>

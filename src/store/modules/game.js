@@ -15,7 +15,17 @@ const state = () => ({
   // Storyteller: nominations players asked for [{ id, nominator, nominee }]
   nominationRequests: [],
   // player: the nomination this player asked for and waits on, or null
-  pendingNomination: null
+  pendingNomination: null,
+  // an info card shown full screen:
+  // { title, text, players: [names], rolesTitle, roles: [roles], alignment }
+  infoCard: null,
+  // Storyteller: the card being composed { target, card }
+  infoDraft: null,
+  // Storyteller: night helper panel and the step it shows
+  isNightHelperOpen: false,
+  nightStep: 0,
+  // Storyteller: seats of the players who wake in the current night step
+  wakingPlayers: []
 });
 
 let nextId = Date.now();
@@ -103,6 +113,23 @@ const mutations = {
   },
   setPendingNomination(state, nomination) {
     state.pendingNomination = nomination || null;
+  },
+  setInfoCard(state, card) {
+    state.infoCard = card || null;
+  },
+  setInfoDraft(state, draft) {
+    state.infoDraft = draft || null;
+  },
+  toggleNightHelper(state, value) {
+    state.isNightHelperOpen =
+      value === true || value === false ? value : !state.isNightHelperOpen;
+    if (!state.isNightHelperOpen) state.wakingPlayers = [];
+  },
+  setNightStep(state, step) {
+    state.nightStep = Math.max(0, step);
+  },
+  setWakingPlayers(state, seats = []) {
+    state.wakingPlayers = seats;
   },
   // start over: back to setup, with an empty log
   reset(state) {
