@@ -5,6 +5,7 @@ import players from "./modules/players";
 import session from "./modules/session";
 import voice from "./modules/voice";
 import game from "./modules/game";
+import profile from "./modules/profile";
 import gameLog from "./gameLog";
 import editionJSON from "../editions.json";
 import rolesJSON from "../roles.json";
@@ -98,7 +99,8 @@ export default createStore({
     players,
     session,
     voice,
-    game
+    game,
+    profile
   },
   state: {
     grimoire: {
@@ -125,6 +127,10 @@ export default createStore({
       timer: false,
       gameLog: false,
       infoCard: false,
+      endGame: false,
+      history: false,
+      notes: false,
+      profile: false,
       voiceSettings: false
     },
     edition: editionJSONbyId.get("tb"),

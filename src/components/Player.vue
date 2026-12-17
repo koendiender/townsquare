@@ -110,6 +110,15 @@
         />
       </div>
 
+      <!-- Private note -->
+      <font-awesome-icon
+        v-if="note"
+        icon="sticky-note"
+        class="note"
+        :title="note"
+        @click="editNote"
+      />
+
       <!-- Claimed seat icon -->
       <font-awesome-icon
         icon="chair"
@@ -234,6 +243,10 @@
               />
             </li>
           </template>
+          <li @click="editNote">
+            <font-awesome-icon icon="pen" />
+            {{ note ? "Edit my note" : "Add a note" }}
+          </li>
           <li v-if="canRequestNomination" @click="requestNomination">
             <font-awesome-icon icon="hand-point-right" />
             {{
@@ -344,6 +357,9 @@ export default {
     },
     index: function () {
       return this.players.indexOf(this.player);
+    },
+    note() {
+      return this.$store.state.profile.playerNotes[this.player.name] || "";
     },
     mySeat() {
       return this.players.findIndex(
@@ -472,6 +488,19 @@ export default {
     },
     cancel() {
       this.$emit("trigger", ["cancel"]);
+    },
+    editNote() {
+      this.isMenuOpen = false;
+      const note = prompt(
+        `Your private note on ${this.player.name} (only you see it)`,
+        this.note
+      );
+      if (note !== null) {
+        this.$store.commit("profile/setPlayerNote", {
+          name: this.player.name,
+          note: note.trim()
+        });
+      }
     },
     showInfo() {
       this.isMenuOpen = false;
@@ -967,6 +996,17 @@ li.move:not(.from) .player .overlay svg.move {
       0 0 0 4px #3ddc84,
       0 0 20px 4px #3ddc84;
   }
+}
+
+// private note
+.player > .note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  color: #ffe680;
+  cursor: pointer;
+  filter: drop-shadow(0 0 3px black);
 }
 
 // the player wakes in the current step of the night helper

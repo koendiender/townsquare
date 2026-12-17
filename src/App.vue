@@ -42,6 +42,11 @@
     <InfoCardModal />
     <NightHelper />
     <InfoCard />
+    <EndGameModal />
+    <RevealModal />
+    <HistoryModal />
+    <NotesModal />
+    <ProfileModal />
     <VoiceBar />
     <ChatPanel />
     <VoiceNotices />
@@ -76,6 +81,11 @@ import GameTimer from "@/components/GameTimer";
 import InfoCardModal from "@/components/modals/InfoCardModal";
 import NightHelper from "@/components/NightHelper";
 import InfoCard from "@/components/InfoCard";
+import EndGameModal from "@/components/modals/EndGameModal";
+import RevealModal from "@/components/modals/RevealModal";
+import HistoryModal from "@/components/modals/HistoryModal";
+import NotesModal from "@/components/modals/NotesModal";
+import ProfileModal from "@/components/modals/ProfileModal";
 
 export default {
   components: {
@@ -85,6 +95,11 @@ export default {
     InfoCardModal,
     NightHelper,
     InfoCard,
+    EndGameModal,
+    RevealModal,
+    HistoryModal,
+    NotesModal,
+    ProfileModal,
     VoiceSettingsModal,
     VoiceBar,
     ChatPanel,

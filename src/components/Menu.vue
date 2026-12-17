@@ -135,6 +135,25 @@
             Start a timer
             <em><font-awesome-icon icon="hourglass-half" /></em>
           </li>
+          <li
+            v-if="!session.isSpectator && players.length"
+            @click="toggleModal('endGame')"
+          >
+            End the game
+            <em><font-awesome-icon icon="flag-checkered" /></em>
+          </li>
+          <li @click="toggleModal('notes')">
+            My notes
+            <em><font-awesome-icon icon="pen" /></em>
+          </li>
+          <li @click="toggleModal('profile')">
+            My profile
+            <em><font-awesome-icon icon="user" /></em>
+          </li>
+          <li @click="toggleModal('history')">
+            Game history
+            <em><font-awesome-icon icon="clock-rotate-left" /></em>
+          </li>
           <li v-if="!session.isSpectator" @click="newGame">
             New game
             <em><font-awesome-icon icon="redo-alt" /></em>

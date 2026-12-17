@@ -27,7 +27,9 @@ const state = () => ({
   voteHistory: [],
   markedPlayer: -1,
   isVoteHistoryAllowed: true,
-  isRolesDistributed: false
+  isRolesDistributed: false,
+  // Storyteller: names participants gave in their profile, by player id
+  participantNames: {}
 });
 
 const getters = {};
@@ -51,6 +53,9 @@ const mutations = {
   setNomination: set("nomination"),
   setVoteHistoryAllowed: set("isVoteHistoryAllowed"),
   claimSeat: set("claimedSeat"),
+  setParticipantName(state, { id, name }) {
+    state.participantNames = { ...state.participantNames, [id]: name };
+  },
   distributeRoles: set("isRolesDistributed"),
   setSessionId(state, sessionId) {
     state.sessionId = sessionId

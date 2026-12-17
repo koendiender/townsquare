@@ -25,8 +25,15 @@ const state = () => ({
   isNightHelperOpen: false,
   nightStep: 0,
   // Storyteller: seats of the players who wake in the current night step
-  wakingPlayers: []
+  wakingPlayers: [],
+  // the end of the game, with the full grimoire revealed:
+  // { id, winner, endedAt, edition, players, bluffs, fabled, log }
+  result: null,
+  // finished games saved in this browser, newest first
+  history: []
 });
+
+const MAX_HISTORY = 50;
 
 let nextId = Date.now();
 
@@ -131,6 +138,23 @@ const mutations = {
   setWakingPlayers(state, seats = []) {
     state.wakingPlayers = seats;
   },
+  setResult(state, result) {
+    state.result = result || null;
+  },
+  // remember a finished game in this browser (once)
+  saveToHistory(state, result) {
+    if (!result || !result.id) return;
+    state.history = [
+      result,
+      ...state.history.filter(game => game.id !== result.id)
+    ].slice(0, MAX_HISTORY);
+  },
+  removeFromHistory(state, id) {
+    state.history = state.history.filter(game => game.id !== id);
+  },
+  setHistory(state, history) {
+    state.history = Array.isArray(history) ? history : [];
+  },
   // start over: back to setup, with an empty log
   reset(state) {
     state.day = 0;
@@ -138,6 +162,7 @@ const mutations = {
     state.timer = null;
     state.nominationRequests = [];
     state.pendingNomination = null;
+    state.result = null;
   }
 };
 

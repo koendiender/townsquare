@@ -19,6 +19,7 @@ class LiveSession {
     this._reconnectTimer = null;
     this._players = {}; // map of players connected to a session
     this._pings = {}; // map of player IDs to ping
+    this._profiles = {}; // map of player IDs to profile names
     this._voice = new VoiceChat(store, this);
     // reconnect to previous session
     if (this._store.state.session.sessionId) {
@@ -277,6 +278,13 @@ class LiveSession {
       case "infoSeen":
         this._handleInfoSeen(params);
         break;
+      case "profile":
+        this._handleProfile(params);
+        break;
+      case "gameOver":
+        if (!this._isSpectator) return;
+        this._handleGameOver(params);
+        break;
     }
   }
 
@@ -358,6 +366,7 @@ class LiveSession {
         day: this._store.state.game.day,
         log: this._store.getters["game/publicLog"],
         timer: this._timerPayload(),
+        result: this._store.state.game.result,
         ...(session.nomination ? { votes: session.votes } : {})
       });
     }
@@ -385,7 +394,8 @@ class LiveSession {
       comms,
       day,
       log,
-      timer
+      timer,
+      result
     } = data;
     const players = this._store.state.players.players;
     // adjust number of players
@@ -444,6 +454,7 @@ class LiveSession {
       this._store.commit("game/setDay", day);
       this._store.commit("game/setLog", log);
       this._store.commit("game/setTimer", timer);
+      this._handleGameOver(result);
       this._store.commit("players/setFabled", {
         fabled: fabled.map(f => this._store.state.fabled.get(f.id) || f)
       });
@@ -698,6 +709,56 @@ class LiveSession {
     const players = this._store.state.players.players;
     if (players.length > seat && (seat < 0 || !players[seat].id)) {
       this._send("claim", [seat, this._store.state.session.playerId]);
+      this.sendProfile();
+    }
+  }
+
+  /**
+   * Tell the Storyteller this player's profile name and pronouns. Player only
+   */
+  sendProfile() {
+    if (!this._isSpectator) return;
+    const { name, pronouns } = this._store.state.profile;
+    if (!name && !pronouns) return;
+    this._sendDirect("host", "profile", {
+      playerId: this._store.state.session.playerId,
+      name,
+      pronouns
+    });
+  }
+
+  /**
+   * A participant's profile: fill in the name and pronouns of their seat if
+   * the Storyteller left them empty. ST only
+   * @param playerId
+   * @param name
+   * @param pronouns
+   * @private
+   */
+  _handleProfile({ playerId, name, pronouns } = {}) {
+    if (this._isSpectator || !playerId) return;
+    this._profiles[playerId] = String(name || "").substr(0, 40);
+    this._store.commit("session/setParticipantName", {
+      id: playerId,
+      name: this._profiles[playerId]
+    });
+    const player = this._store.state.players.players.find(
+      p => p.id === playerId
+    );
+    if (!player) return;
+    if (name && !player.name.trim()) {
+      this._store.commit("players/update", {
+        player,
+        property: "name",
+        value: this._profiles[playerId]
+      });
+    }
+    if (pronouns && !player.pronouns) {
+      this._store.commit("players/update", {
+        player,
+        property: "pronouns",
+        value: String(pronouns).substr(0, 30)
+      });
     }
   }
 
@@ -1069,6 +1130,44 @@ class LiveSession {
   }
 
   /**
+   * Announce the end of the game with the revealed grimoire. ST only
+   */
+  sendGameOver() {
+    if (this._isSpectator) return;
+    this._send("gameOver", this._store.state.game.result);
+  }
+
+  /**
+   * The game is over: show the reveal, put the revealed characters into this
+   * player's grimoire and remember the game. Player only
+   * @param result
+   * @private
+   */
+  _handleGameOver(result) {
+    if (!this._isSpectator) return;
+    if (!result || typeof result !== "object") {
+      this._store.commit("game/setResult", null);
+      return;
+    }
+    this._store.commit("game/setResult", result);
+    this._store.commit("game/saveToHistory", result);
+    const { players } = this._store.state.players;
+    (result.players || []).forEach((revealed, index) => {
+      const player = players[index];
+      if (!player || !revealed.role) return;
+      const role =
+        this._store.state.roles.get(revealed.role.id) ||
+        this._store.getters.rolesJSONbyId.get(revealed.role.id) ||
+        revealed.role;
+      this._store.commit("players/update", {
+        player,
+        property: "role",
+        value: role
+      });
+    });
+  }
+
+  /**
    * Swap two player seats. ST only
    * @param payload
    */
@@ -1230,9 +1329,13 @@ export default store => {
         session.sendDay();
         session.sendLog();
         session.sendTimer();
+        session.sendGameOver();
         break;
       case "game/setTimer":
         session.sendTimer();
+        break;
+      case "game/setResult":
+        session.sendGameOver();
         break;
       case "players/update":
         if (payload.property === "pronouns") {
