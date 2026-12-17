@@ -11,9 +11,7 @@
         })`
       }"
     ></li>
-    <li v-if="players.length - teams.traveler < 5">
-      Please add more players!
-    </li>
+    <li v-if="players.length - teams.traveler < 5">Please add more players!</li>
     <li>
       <span class="meta" v-if="!edition.isOfficial">
         {{ edition.name }}
@@ -77,7 +75,7 @@ import { mapState } from "vuex";
 
 export default {
   computed: {
-    teams: function() {
+    teams: function () {
       const { players } = this.$store.state.players;
       const nonTravelers = this.$store.getters["players/nonTravelers"];
       const alive = players.filter(player => player.isDead !== true).length;
@@ -99,7 +97,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@import "../vars.scss";
+@use "../vars.scss" as *;
 
 .info {
   position: absolute;
@@ -121,7 +119,10 @@ export default {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    text-shadow: 0 2px 1px black, 0 -2px 1px black, 2px 0 1px black,
+    text-shadow:
+      0 2px 1px black,
+      0 -2px 1px black,
+      2px 0 1px black,
       -2px 0 1px black;
 
     span {

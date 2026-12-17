@@ -120,7 +120,7 @@ class LiveSession {
     let command, params;
     try {
       [command, params] = JSON.parse(data);
-    } catch (err) {
+    } catch {
       console.log("unsupported socket message", data);
     }
     switch (command) {
@@ -217,9 +217,7 @@ class LiveSession {
     if (!this._store.state.session.playerId) {
       this._store.commit(
         "session/setPlayerId",
-        Math.random()
-          .toString(36)
-          .substr(2)
+        Math.random().toString(36).substr(2)
       );
     }
     this._pings = {};
