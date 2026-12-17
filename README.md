@@ -28,6 +28,45 @@ If you want to learn more about how to use the app as a player, [JayBotC](https:
 - Full homebrew support for hosting and playing games with your own sets of characters
 - Many other customization options!
 
+### Running the game
+
+- **Day and night counter, game log and timers.** The log records dusk, dawn,
+  deaths, nominations and votes; the Storyteller can add notes and see private
+  entries (**shortcut \[L\]**). Timers are seen by everyone.
+- **Setup check.** Character selection shows the expected team counts for the
+  player count, including characters like the Baron or Fang Gu, and warns
+  about setups that break the rules. The random draw follows the same rules.
+- **Night helper.** At night a panel walks the Storyteller through the night
+  order, highlights who wakes and offers the right info card.
+- **Info cards.** The Storyteller can show a player a full-screen card
+  ("You are", "This is the Demon", bluffs or a custom message).
+- **Player nominations.** In a live session players can nominate from a
+  player's menu; the Storyteller accepts or declines.
+- **End of game.** The Storyteller declares the winner and everyone sees every
+  character, the bluffs and the log. Finished games are kept in the game
+  history in each browser.
+- **Notes and profile.** Players keep private notes, a note per player and a
+  name and pronouns that fill their seat when they sit down.
+- **Sessions.** Storytellers can list a game in the public game browser, run a
+  ready check, remove a participant and make someone a co-Storyteller.
+- **Phone and install.** The layout works on phones and the site can be
+  installed as an app.
+- **Languages.** English and Dutch; character names and abilities stay in
+  English. Add a language by adding a file to `src/locales` and an entry in
+  `src/i18n.js`.
+- **My scripts.** Every custom script you load is kept in your browser, so you
+  can load it again from the custom script page.
+
+### Updating the characters
+
+The characters, night order and jinxes come from The Pandemonium Institute's
+tool-maker data ([botc-release](https://github.com/ThePandemoniumInstitute/botc-release)).
+To update them, clone that repository and run:
+
+```
+node scripts/update-roles.js path/to/botc-release
+```
+
 ### Playing remotely: voice, video and chat
 
 Everyone in a live session can click **Join voice** in the bar at the bottom of

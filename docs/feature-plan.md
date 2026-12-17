@@ -16,6 +16,21 @@ differently:
   library of the official editions and teensyville scripts, plus "My scripts"
   for every script you load, and loading a script from a URL.
 
+## Status
+
+All nine phases are built. Where the result differs from the plan:
+
+- Character icons are the official WebP files, not PNG, and the old
+  `hatred.json` is replaced by `jinxes.json` from the official data.
+- The official data has no teensyville script lists, so the script library is
+  the editions, the existing list of popular scripts and "My scripts". No
+  official scripts were added by hand.
+- Character guesses needed no new code: a player can already put characters
+  on other players' tokens, and that never leaves their screen.
+- The phone layout keeps the existing controls instead of a bottom toolbar.
+- Text that is built when it is sent (game log entries, info cards, notices)
+  is in the sender's language.
+
 ## Phase 1: Character data
 
 - Add `scripts/update-roles.js`, which converts the official tool-maker data
