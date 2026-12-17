@@ -7,6 +7,7 @@
 - replaced the deprecated prom-client with its successor @prometheus-io/client, so the server now requires Node 22, 24 or >= 26
 - kept Sass on v1, because sass-loader does not support Sass v2 yet and `npm install` failed with it
 - the site is now deployed with the official GitHub Pages actions instead of pushing to a gh-pages branch
+- added a Dockerfile for the live session server; it now serves plain HTTP/WS when no certificate is present (for use behind a TLS proxy), reads `PORT`, `CERT_FILE` and `KEY_FILE` from the environment and shuts down cleanly on SIGTERM
 
 ---
 
