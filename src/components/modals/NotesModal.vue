@@ -1,17 +1,19 @@
 <template>
   <Modal class="notes" v-if="modals.notes" @close="toggleModal('notes')">
     <h3>
-      My notes
+      {{ $t("My notes") }}
       <font-awesome-icon icon="pen" />
     </h3>
-    <p class="hint">Only you see these notes. They're kept in this browser.</p>
+    <p class="hint">
+      {{ $t("Only you see these notes. They're kept in this browser.") }}
+    </p>
     <textarea
       :value="profile.notes"
       @input="$store.commit('profile/setNotes', $event.target.value)"
       rows="8"
-      placeholder="Claims, suspicions, who said what…"
+      :placeholder="$t('Claims, suspicions, who said what…')"
     ></textarea>
-    <h4>Notes on players</h4>
+    <h4>{{ $t("Notes on players") }}</h4>
     <ul>
       <li v-for="player in players" :key="player.name">
         <span class="name">{{ player.name }}</span>
@@ -25,7 +27,7 @@
     </ul>
     <div class="button-group">
       <div class="button demon" @click="clear">
-        <font-awesome-icon icon="trash-alt" /> Clear all notes
+        <font-awesome-icon icon="trash-alt" /> {{ $t("Clear all notes") }}
       </div>
     </div>
   </Modal>
@@ -46,7 +48,7 @@ export default {
       this.$store.commit("profile/setPlayerNote", { name, note: note.trim() });
     },
     clear() {
-      if (confirm("Clear all your notes?")) {
+      if (confirm(this.$t("Clear all your notes?"))) {
         this.$store.commit("profile/clearNotes");
       }
     },

@@ -37,14 +37,16 @@ const MAX_HISTORY = 50;
 
 let nextId = Date.now();
 
+import { t } from "../../i18n";
+
 const getters = {
   // the public log, as the players see it
   publicLog({ log }) {
     return log.filter(entry => !entry.isPrivate);
   },
   phaseName({ day }, getters, rootState) {
-    if (!day) return rootState.grimoire.isNight ? "Night 1" : "Setup";
-    return `${rootState.grimoire.isNight ? "Night" : "Day"} ${day}`;
+    if (!day) return rootState.grimoire.isNight ? t("Night 1") : t("Setup");
+    return t(rootState.grimoire.isNight ? "Night {day}" : "Day {day}", { day });
   },
   // names of players who nominated / were nominated during the current day
   nominationsToday({ log, day }) {

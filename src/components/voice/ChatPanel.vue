@@ -29,8 +29,10 @@
         <li v-if="!visibleMessages.length" class="empty">
           {{
             voice.chatTarget === "*"
-              ? "Messages to the whole town."
-              : `Private messages with ${nameOf(voice.chatTarget)}.`
+              ? $t("Messages to the whole town.")
+              : $t("Private messages with {name}.", {
+                  name: nameOf(voice.chatTarget)
+                })
           }}
         </li>
         <li
@@ -42,7 +44,7 @@
           }"
         >
           <span class="author">{{
-            message.from === myId ? "You" : nameOf(message.from)
+            message.from === myId ? $t("You") : nameOf(message.from)
           }}</span>
           <span class="time">{{ formatTime(message.ts) }}</span>
           <div class="text">{{ message.text }}</div>

@@ -2,13 +2,13 @@
   <Modal class="reveal" v-if="result && result.id !== dismissed" @close="close">
     <GameResult :result="result" />
     <div class="button-group">
-      <div class="button" @click="close">Close</div>
+      <div class="button" @click="close">{{ $t("Close") }}</div>
       <div
         class="button townsfolk"
         v-if="!session.isSpectator"
         @click="newGame"
       >
-        <font-awesome-icon icon="redo-alt" /> New game
+        <font-awesome-icon icon="redo-alt" /> {{ $t("New game") }}
       </div>
     </div>
   </Modal>

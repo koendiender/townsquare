@@ -8,13 +8,14 @@
       >
         <font-awesome-icon icon="user-secret" />
         <span>
-          <strong>{{ nameOf(invite.from) }}</strong> wants to talk privately
+          <strong>{{ nameOf(invite.from) }}</strong>
+          {{ $t("wants to talk privately") }}
         </span>
         <button class="accept" @click="$store.$voice.acceptInvite(invite.from)">
-          Accept
+          {{ $t("Accept") }}
         </button>
         <button @click="$store.$voice.declineInvite(invite.from)">
-          Decline
+          {{ $t("Decline") }}
         </button>
       </div>
       <div
@@ -28,14 +29,14 @@
         key="ready-check"
       >
         <font-awesome-icon icon="check" />
-        <span>The Storyteller asks if you're ready.</span>
+        <span>{{ $t("The Storyteller asks if you're ready.") }}</span>
         <button
           class="accept"
           @click="
             $store.commit('session/setReady', { id: session.readyCheck.id })
           "
         >
-          I'm ready
+          {{ $t("I'm ready") }}
         </button>
       </div>
       <div
@@ -46,7 +47,7 @@
         <font-awesome-icon icon="hand-point-right" />
         <span>
           <strong>{{ request.nominatorName }}</strong>
-          {{ request.isExile ? "calls for the exile of" : "nominates" }}
+          {{ request.isExile ? $t("calls for the exile of") : "nominates" }}
           <strong>{{ request.nomineeName }}</strong>
           <small v-if="request.warning"><br />{{ request.warning }}</small>
         </span>
@@ -55,9 +56,9 @@
           :disabled="!!session.nomination"
           @click="acceptNomination(request)"
         >
-          Start
+          {{ $t("Start") }}
         </button>
-        <button @click="declineNomination(request)">Decline</button>
+        <button @click="declineNomination(request)">{{ $t("Decline") }}</button>
       </div>
       <div
         class="notice"
@@ -100,11 +101,15 @@ export default {
           const isExile = nominee.role.team === "traveler";
           let warning = "";
           if (!isExile && nominators.includes(nominator.name)) {
-            warning = `${nominator.name} already nominated today.`;
+            warning = this.$t("{name} already nominated today.", {
+              name: nominator.name
+            });
           } else if (!isExile && nominees.includes(nominee.name)) {
-            warning = `${nominee.name} was already nominated today.`;
+            warning = this.$t("{name} was already nominated today.", {
+              name: nominee.name
+            });
           } else if (!isExile && nominator.isDead) {
-            warning = `${nominator.name} is dead.`;
+            warning = this.$t("{name} is dead.", { name: nominator.name });
           }
           return {
             ...request,

@@ -1,13 +1,16 @@
 <template>
   <Modal class="game-log" v-if="modals.gameLog" @close="toggleModal('gameLog')">
     <h3>
-      Game log
+      {{ $t("Game log") }}
       <font-awesome-icon icon="scroll" />
       <small>{{ phaseName }}</small>
     </h3>
     <p v-if="!entries.length" class="empty">
-      Nothing has happened yet. Deaths, nominations, votes and the start of each
-      day and night are written here.
+      {{
+        $t(
+          "Nothing has happened yet. Deaths, nominations, votes and the start of each day and night are written here."
+        )
+      }}
     </p>
     <ol>
       <li
@@ -24,24 +27,26 @@
         <font-awesome-icon
           v-if="entry.isPrivate"
           icon="eye-slash"
-          title="Only the Storyteller sees this"
+          :title="$t('Only the Storyteller sees this')"
         />
         <font-awesome-icon
           v-if="!session.isSpectator && entry.type === 'note'"
           icon="trash-alt"
           class="remove"
-          title="Remove"
+          :title="$t('Remove')"
           @click="$store.commit('game/removeLog', entry.id)"
         />
       </li>
     </ol>
     <form class="note" v-if="!session.isSpectator" @submit.prevent="addNote">
-      <input v-model="note" maxlength="300" placeholder="Add a note…" />
+      <input v-model="note" maxlength="300" :placeholder="$t('Add a note…')" />
       <label :title="'Players ' + (isPublic ? 'see' : 'don\'t see') + ' it'">
         <input type="checkbox" v-model="isPublic" />
-        visible to players
+        {{ $t("visible to players") }}
       </label>
-      <button class="button" type="submit" :disabled="!note.trim()">Add</button>
+      <button class="button" type="submit" :disabled="!note.trim()">
+        {{ $t("Add") }}
+      </button>
     </form>
   </Modal>
 </template>

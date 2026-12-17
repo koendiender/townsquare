@@ -9,7 +9,7 @@
     >
       <VideoFeed v-if="stStream" :stream="stStream" :mirrored="isHost" />
       <font-awesome-icon v-else icon="book-open" />
-      <span class="label">Storyteller</span>
+      <span class="label">{{ $t("Storyteller") }}</span>
     </div>
 
     <div class="bar">
@@ -19,9 +19,9 @@
           v-if="myRoom"
           class="leave-room"
           @click="$store.$voice.leaveConversation()"
-          title="Go back to the town square"
+          :title="$t('Go back to the town square')"
         >
-          <font-awesome-icon icon="door-open" /> Leave
+          <font-awesome-icon icon="door-open" /> {{ $t("Leave") }}
         </button>
       </div>
 
@@ -31,10 +31,10 @@
             class="join"
             @click="join"
             :disabled="voice.isJoining"
-            title="Join voice chat"
+            :title="$t('Join voice chat')"
           >
             <font-awesome-icon icon="headphones" />
-            {{ voice.isJoining ? "Connecting…" : "Join voice" }}
+            {{ voice.isJoining ? $t("Connecting…") : $t("Join voice") }}
           </button>
         </template>
         <template v-else>
@@ -63,9 +63,9 @@
             @pointerdown.prevent="setTalking(true)"
             @pointerup="setTalking(false)"
             @pointerleave="setTalking(false)"
-            title="Hold to talk (or hold the space bar)"
+            :title="$t('Hold to talk (or hold the space bar)')"
           >
-            Talk
+            {{ $t("Talk") }}
           </button>
           <button
             :class="{ off: !voice.isCamOn }"
@@ -94,14 +94,14 @@
           </button>
           <button
             @click="$store.commit('toggleModal', 'voiceSettings')"
-            title="Voice & video settings"
+            :title="$t('Voice & video settings')"
           >
             <font-awesome-icon icon="sliders-h" />
           </button>
           <button
             class="hangup"
             @click="$store.$voice.leave()"
-            title="Leave voice chat"
+            :title="$t('Leave voice chat')"
           >
             <font-awesome-icon icon="phone-slash" />
           </button>
@@ -109,7 +109,7 @@
         <button
           :class="{ active: voice.isChatOpen }"
           @click="$store.commit('voice/toggleChat')"
-          title="Chat [T]"
+          :title="$t('Chat [T]')"
         >
           <font-awesome-icon icon="comments" />
           <span class="badge" v-if="unreadTotal && !voice.isChatOpen">
@@ -124,7 +124,7 @@
         v-if="voice.needsInteraction"
         @click="$store.$voice.resumeAudio()"
       >
-        <font-awesome-icon icon="volume-up" /> Click to enable audio
+        <font-awesome-icon icon="volume-up" /> {{ $t("Click to enable audio") }}
       </button>
     </div>
   </div>
@@ -172,7 +172,9 @@ export default {
         const others = this.myRoom.members
           .filter(id => id !== this.myId)
           .map(id => this.nameOf(id));
-        return `Private conversation with ${others.join(", ")}`;
+        return this.$t("Private conversation with {names}", {
+          names: others.join(", ")
+        });
       }
       if (!this.voice.isJoined) return "";
       if (this.rules.isMuted(this.myId)) {

@@ -1,4 +1,5 @@
 import gameJSON from "./game.json";
+import { t } from "./i18n";
 
 const TEAMS = ["townsfolk", "outsider", "minion", "demon"];
 
@@ -136,7 +137,10 @@ export const validateSetup = (players, selected) => {
   );
   if (selected.length !== players) {
     problems.push(
-      `${selected.length} characters are selected for ${players} players.`
+      t("{count} characters are selected for {players} players.", {
+        count: selected.length,
+        players
+      })
     );
   }
   const isValid = combinations(ids).some(options => {
@@ -156,13 +160,16 @@ export const validateSetup = (players, selected) => {
   });
   if (!isValid) {
     problems.push(
-      "The number of characters per team doesn't match the setup rules."
+      t("The number of characters per team doesn't match the setup rules.")
     );
   }
   Object.entries(REQUIRES).forEach(([id, required]) => {
     if (ids.includes(id) && !ids.includes(required)) {
       problems.push(
-        `The ${nameOf(selected, id)} needs the ${capitalize(required)} in play.`
+        t("The {role} needs the {required} in play.", {
+          role: nameOf(selected, id),
+          required: capitalize(required)
+        })
       );
     }
   });

@@ -1,4 +1,5 @@
 import { HOST, joinRoom, leaveRoom } from "./comms";
+import { t } from "../i18n";
 
 const DEFAULT_ICE_SERVERS = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
@@ -95,7 +96,7 @@ export default class VoiceChat {
     if (!window.RTCPeerConnection || !navigator.mediaDevices) {
       this._store.commit(
         "voice/setError",
-        "Your browser doesn't support voice chat."
+        t("Your browser doesn't support voice chat.")
       );
       return;
     }
@@ -226,7 +227,7 @@ export default class VoiceChat {
       console.warn("microphone unavailable", e);
       this._store.commit(
         "voice/setError",
-        "No access to your microphone, you can only listen."
+        t("No access to your microphone, you can only listen.")
       );
       this._store.commit("voice/setMicOn", false);
       return false;
@@ -259,7 +260,7 @@ export default class VoiceChat {
       return true;
     } catch (e) {
       console.warn("camera unavailable", e);
-      this._notice("No access to your camera.");
+      this._notice(t("No access to your camera."));
       return false;
     }
   }
@@ -656,14 +657,18 @@ export default class VoiceChat {
   invite(target) {
     const me = this._myId;
     if (!this._rules.canInvite(me, target)) {
-      this._notice("Private conversations aren't possible right now.");
+      this._notice(t("Private conversations aren't possible right now."));
       return;
     }
     if (this._isHost) {
       this._setRooms(joinRoom(this._state.comms.rooms, target, HOST));
     } else {
       this._session.sendRtc(HOST, { type: "roomInvite", target });
-      this._notice(`Asked ${this._nameOf(target)} for a private conversation.`);
+      this._notice(
+        t("Asked {name} for a private conversation.", {
+          name: this._nameOf(target)
+        })
+      );
     }
   }
 
@@ -691,7 +696,7 @@ export default class VoiceChat {
     if (this._isHost) {
       this._session.sendRtc(from, {
         type: "notice",
-        text: "The Storyteller can't talk right now."
+        text: t("The Storyteller can't talk right now.")
       });
     } else {
       this._session.sendRtc(HOST, { type: "roomDecline", inviter: from });
@@ -776,7 +781,7 @@ export default class VoiceChat {
         if (!rules.canInvite(from, target)) {
           this._session.sendRtc(from, {
             type: "notice",
-            text: "Private conversations aren't allowed right now."
+            text: t("Private conversations aren't allowed right now.")
           });
         } else if (target === HOST) {
           this._store.commit("voice/addInvite", from);
@@ -801,7 +806,9 @@ export default class VoiceChat {
         this._pendingInvites.delete(key);
         this._session.sendRtc(message.inviter, {
           type: "notice",
-          text: `${this._nameOf(from)} declined your invitation.`
+          text: t("{name} declined your invitation.", {
+            name: this._nameOf(from)
+          })
         });
         break;
       }
@@ -825,8 +832,10 @@ export default class VoiceChat {
     if (!this._rules.canMessage(me, to)) {
       this._notice(
         to === "*"
-          ? "You can't talk to the town right now."
-          : `You can't send messages to ${this._nameOf(to)} right now.`
+          ? t("You can't talk to the town right now.")
+          : t("You can't send messages to {name} right now.", {
+              name: this._nameOf(to)
+            })
       );
       return false;
     }

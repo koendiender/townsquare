@@ -2,14 +2,14 @@
   <Modal class="history" v-if="modals.history" @close="close">
     <template v-if="selected">
       <span class="back" @click="selectedId = ''">
-        <font-awesome-icon icon="chevron-left" /> All games
+        <font-awesome-icon icon="chevron-left" /> {{ $t("All games") }}
       </span>
       <GameResult :result="selected" />
     </template>
     <template v-else>
-      <h3>Game history</h3>
+      <h3>{{ $t("Game history") }}</h3>
       <p v-if="!history.length" class="empty">
-        Finished games are saved here, in this browser only.
+        {{ $t("Finished games are saved here, in this browser only.") }}
       </p>
       <ul>
         <li
@@ -18,7 +18,7 @@
           @click="selectedId = game.id"
         >
           <span class="winner" :class="game.winner">
-            {{ game.winner === "good" ? "Good" : "Evil" }}
+            {{ game.winner === "good" ? $t("Good") : $t("Evil") }}
           </span>
           <span class="edition">{{ game.edition.name }}</span>
           <span class="count">{{ game.players.length }} players</span>
@@ -28,7 +28,7 @@
           <font-awesome-icon
             icon="trash-alt"
             class="remove"
-            title="Remove from history"
+            :title="$t('Remove from history')"
             @click.stop="remove(game)"
           />
         </li>
@@ -58,7 +58,13 @@ export default {
   },
   methods: {
     remove(game) {
-      if (confirm(`Remove this ${game.edition.name} game from the history?`)) {
+      if (
+        confirm(
+          this.$t("Remove this {edition} game from the history?", {
+            edition: game.edition.name
+          })
+        )
+      ) {
         this.$store.commit("game/removeFromHistory", game.id);
       }
     },

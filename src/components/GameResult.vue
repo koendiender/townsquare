@@ -2,11 +2,12 @@
   <div class="game-result">
     <h2 :class="result.winner">
       <font-awesome-icon :icon="result.winner === 'good' ? 'sun' : 'skull'" />
-      {{ result.winner === "good" ? "Good" : "Evil" }} wins!
+      {{ result.winner === "good" ? $t("Good") : $t("Evil") }} wins!
     </h2>
     <div class="meta">
-      {{ result.edition.name }} · {{ result.players.length }} players ·
-      {{ result.day ? `day ${result.day}` : "" }} ·
+      {{ result.edition.name }} ·
+      {{ $t("{count} players", { count: result.players.length }) }} ·
+      {{ result.day ? $t("day {day}", { day: result.day }) : "" }} ·
       {{ new Date(result.endedAt).toLocaleString() }}
     </div>
     <ul class="players">
@@ -18,18 +19,22 @@
         <img v-if="player.role" :src="$tokenImage(player.role)" alt="" />
         <span class="name">{{ player.name }}</span>
         <span class="role">{{ player.role ? player.role.name : "–" }}</span>
-        <font-awesome-icon v-if="player.isDead" icon="skull" title="Dead" />
+        <font-awesome-icon
+          v-if="player.isDead"
+          icon="skull"
+          :title="$t('Dead')"
+        />
       </li>
     </ul>
     <div class="extras" v-if="result.bluffs.length || result.fabled.length">
       <div v-if="result.bluffs.length">
-        <h4>Demon bluffs</h4>
+        <h4>{{ $t("Demon bluffs") }}</h4>
         <span v-for="role in result.bluffs" :key="role.id" class="chip">
           <img :src="$tokenImage(role)" alt="" />{{ role.name }}
         </span>
       </div>
       <div v-if="result.fabled.length">
-        <h4>Fabled &amp; Loric</h4>
+        <h4>{{ $t("Fabled & Loric") }}</h4>
         <span v-for="role in result.fabled" :key="role.id" class="chip">
           <img :src="$tokenImage(role)" alt="" />{{ role.name }}
         </span>

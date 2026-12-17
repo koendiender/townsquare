@@ -10,7 +10,7 @@
           </li>
         </ul>
         <div class="alignment" v-if="card.alignment">
-          You are <strong>{{ card.alignment }}</strong>
+          {{ $t("You are") }} <strong>{{ card.alignment }}</strong>
         </div>
         <ul class="players" v-if="card.players.length">
           <li v-for="name in card.players" :key="name">{{ name }}</li>
@@ -27,7 +27,7 @@
         <p class="text" v-if="card.text">{{ card.text }}</p>
         <div class="button" @click="close">
           <font-awesome-icon icon="check" />
-          Got it
+          {{ $t("Got it") }}
         </div>
       </div>
     </div>

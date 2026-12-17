@@ -43,7 +43,7 @@
     <label class="multiple" :class="{ checked: allowMultiple }">
       <font-awesome-icon :icon="allowMultiple ? 'check-square' : 'square'" />
       <input type="checkbox" name="allow-multiple" v-model="allowMultiple" />
-      Allow duplicate characters
+      {{ $t("Allow duplicate characters") }}
     </label>
     <div class="button-group">
       <div
@@ -58,7 +58,7 @@
       </div>
       <div class="button" @click="selectRandomRoles">
         <font-awesome-icon icon="random" />
-        Shuffle characters
+        {{ $t("Shuffle characters") }}
       </div>
     </div>
   </Modal>

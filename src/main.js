@@ -2,6 +2,7 @@ import { createApp } from "vue";
 import App from "./App";
 import store from "./store";
 import { iconUrl, tokenImage } from "./icons";
+import { t, setLanguage } from "./i18n";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { fas } from "@fortawesome/free-solid-svg-icons";
 import { fab } from "@fortawesome/free-brands-svg-icons";
@@ -93,6 +94,15 @@ const app = createApp(App);
 app.config.globalProperties.$icon = iconUrl;
 app.config.globalProperties.$tokenImage = token =>
   tokenImage(token, store.state.grimoire.isImageOptIn);
+// translations: reading the language here makes templates update when it
+// changes
+setLanguage(store.state.profile.language);
+store.watch(
+  state => state.profile.language,
+  language => setLanguage(language)
+);
+app.config.globalProperties.$t = (text, params) =>
+  store.state.profile.language !== null ? t(text, params) : text;
 // installable app: cache the app shell (production builds only)
 if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {

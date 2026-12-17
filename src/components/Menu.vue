@@ -4,9 +4,14 @@
       class="nomlog-summary"
       v-show="session.voteHistory.length && session.sessionId"
       @click="toggleModal('voteHistory')"
-      :title="`${session.voteHistory.length} recent ${
-        session.voteHistory.length == 1 ? 'nomination' : 'nominations'
-      }`"
+      :title="
+        $t(
+          session.voteHistory.length == 1
+            ? '{count} recent nomination'
+            : '{count} recent nominations',
+          { count: session.voteHistory.length }
+        )
+      "
     >
       <font-awesome-icon icon="book-dead" />
       {{ session.voteHistory.length }}
@@ -19,9 +24,11 @@
       }"
       v-if="session.sessionId"
       @click="leaveSession"
-      :title="`${session.playerCount} other players in this session${
-        session.ping ? ' (' + session.ping + 'ms latency)' : ''
-      }`"
+      :title="
+        $t('{count} other players in this session', {
+          count: session.playerCount
+        }) + (session.ping ? ' (' + session.ping + 'ms)' : '')
+      "
     >
       <font-awesome-icon icon="broadcast-tower" />
       {{ session.playerCount }}
@@ -44,19 +51,23 @@
 
         <template v-if="tab === 'grimoire'">
           <!-- Grimoire -->
-          <li class="headline">Grimoire</li>
+          <li class="headline">{{ $t("Grimoire") }}</li>
           <li @click="toggleGrimoire" v-if="players.length">
-            <template v-if="!grimoire.isPublic">Hide</template>
-            <template v-if="grimoire.isPublic">Show</template>
+            <template v-if="!grimoire.isPublic">{{ $t("Hide") }}</template>
+            <template v-if="grimoire.isPublic">{{ $t("Show") }}</template>
             <em>[G]</em>
           </li>
           <li @click="toggleNight" v-if="!session.isSpectator">
-            <template v-if="!grimoire.isNight">Switch to Night</template>
-            <template v-if="grimoire.isNight">Switch to Day</template>
+            <template v-if="!grimoire.isNight">{{
+              $t("Switch to Night")
+            }}</template>
+            <template v-if="grimoire.isNight">{{
+              $t("Switch to Day")
+            }}</template>
             <em>[S]</em>
           </li>
           <li @click="toggleNightOrder" v-if="players.length">
-            Night order
+            {{ $t("Night order") }}
             <em>
               <font-awesome-icon
                 :icon="[
@@ -67,7 +78,7 @@
             </em>
           </li>
           <li v-if="players.length">
-            Zoom
+            {{ $t("Zoom") }}
             <em>
               <font-awesome-icon
                 @click="setZoom(grimoire.zoom - 1)"
@@ -81,11 +92,11 @@
             </em>
           </li>
           <li @click="setBackground">
-            Background image
+            {{ $t("Background image") }}
             <em><font-awesome-icon icon="image" /></em>
           </li>
           <li v-if="!edition.isOfficial" @click="imageOptIn">
-            <small>Show Custom Images</small>
+            <small>{{ $t("Show Custom Images") }}</small>
             <em
               ><font-awesome-icon
                 :icon="[
@@ -95,14 +106,14 @@
             /></em>
           </li>
           <li @click="toggleStatic">
-            Disable Animations
+            {{ $t("Disable Animations") }}
             <em
               ><font-awesome-icon
                 :icon="['fas', grimoire.isStatic ? 'check-square' : 'square']"
             /></em>
           </li>
           <li @click="toggleMuted">
-            Mute Sounds
+            {{ $t("Mute Sounds") }}
             <em
               ><font-awesome-icon
                 :icon="['fas', grimoire.isMuted ? 'volume-mute' : 'volume-up']"
@@ -114,48 +125,48 @@
           <!-- Game -->
           <li class="headline">Game · {{ phaseName }}</li>
           <li @click="toggleModal('gameLog')">
-            Game log
+            {{ $t("Game log") }}
             <em>[L]</em>
           </li>
           <li
             v-if="!session.isSpectator && players.length"
             @click="$store.commit('game/toggleNightHelper')"
           >
-            Night helper
+            {{ $t("Night helper") }}
             <em><font-awesome-icon icon="cloud-moon" /></em>
           </li>
           <li
             v-if="!session.isSpectator && players.length"
             @click="toggleModal('infoCard')"
           >
-            Show info to a player
+            {{ $t("Show info to a player") }}
             <em><font-awesome-icon icon="eye" /></em>
           </li>
           <li v-if="!session.isSpectator" @click="toggleModal('timer')">
-            Start a timer
+            {{ $t("Start a timer") }}
             <em><font-awesome-icon icon="hourglass-half" /></em>
           </li>
           <li
             v-if="!session.isSpectator && players.length"
             @click="toggleModal('endGame')"
           >
-            End the game
+            {{ $t("End the game") }}
             <em><font-awesome-icon icon="flag-checkered" /></em>
           </li>
           <li @click="toggleModal('notes')">
-            My notes
+            {{ $t("My notes") }}
             <em><font-awesome-icon icon="pen" /></em>
           </li>
           <li @click="toggleModal('profile')">
-            My profile
+            {{ $t("My profile") }}
             <em><font-awesome-icon icon="user" /></em>
           </li>
           <li @click="toggleModal('history')">
-            Game history
+            {{ $t("Game history") }}
             <em><font-awesome-icon icon="clock-rotate-left" /></em>
           </li>
           <li v-if="!session.isSpectator" @click="newGame">
-            New game
+            {{ $t("New game") }}
             <em><font-awesome-icon icon="redo-alt" /></em>
           </li>
         </template>
@@ -163,14 +174,16 @@
         <template v-if="tab === 'session'">
           <!-- Session -->
           <li class="headline" v-if="session.sessionId">
-            {{ session.isSpectator ? "Playing" : "Hosting" }}
+            {{ session.isSpectator ? $t("Playing") : $t("Hosting") }}
           </li>
-          <li class="headline" v-else>Live Session</li>
+          <li class="headline" v-else>{{ $t("Live Session") }}</li>
           <template v-if="!session.sessionId">
-            <li @click="hostSession">Host (Storyteller)<em>[H]</em></li>
-            <li @click="joinSession">Join (Player)<em>[J]</em></li>
+            <li @click="hostSession">
+              {{ $t("Host (Storyteller)") }}<em>[H]</em>
+            </li>
+            <li @click="joinSession">{{ $t("Join (Player)") }}<em>[J]</em></li>
             <li @click="toggleModal('publicGames')">
-              Browse public games
+              {{ $t("Browse public games") }}
               <em><font-awesome-icon icon="globe" /></em>
             </li>
           </template>
@@ -180,16 +193,16 @@
               <em>{{ session.ping }}ms</em>
             </li>
             <li @click="copySessionUrl">
-              Copy player link
+              {{ $t("Copy player link") }}
               <em><font-awesome-icon icon="copy" /></em>
             </li>
             <li v-if="!session.isSpectator" @click="distributeRoles">
-              Send Characters
+              {{ $t("Send Characters") }}
               <em><font-awesome-icon icon="theater-masks" /></em>
             </li>
             <template v-if="!session.isSpectator">
               <li @click="togglePublic">
-                List in public games
+                {{ $t("List in public games") }}
                 <em>
                   <font-awesome-icon
                     :icon="[
@@ -200,11 +213,13 @@
                 </em>
               </li>
               <li @click="toggleModal('participants')">
-                Participants
+                {{ $t("Participants") }}
                 <em>{{ session.participants.length }}</em>
               </li>
               <li @click="toggleReadyCheck">
-                {{ session.readyCheck ? "End ready check" : "Ready check" }}
+                {{
+                  session.readyCheck ? $t("End ready check") : $t("Ready check")
+                }}
                 <em v-if="session.readyCheck">
                   {{ session.readyCheck.readyIds.length }} /
                   {{ session.participants.length }}
@@ -213,32 +228,34 @@
               </li>
             </template>
             <li v-if="session.isCoStoryteller" class="co-st">
-              <small>You are a co-Storyteller</small>
+              <small>{{ $t("You are a co-Storyteller") }}</small>
               <em><font-awesome-icon icon="book-open" /></em>
             </li>
             <li
               v-if="session.voteHistory.length || !session.isSpectator"
               @click="toggleModal('voteHistory')"
             >
-              Vote history<em>[V]</em>
+              {{ $t("Vote history") }}<em>[V]</em>
             </li>
-            <li class="headline">Voice &amp; Chat</li>
+            <li class="headline">{{ $t("Voice & Chat") }}</li>
             <li v-if="!voice.isJoined" @click="$store.$voice.join()">
-              Join voice
+              {{ $t("Join voice") }}
               <em><font-awesome-icon icon="headphones" /></em>
             </li>
             <li v-else @click="$store.$voice.leave()">
-              Leave voice
+              {{ $t("Leave voice") }}
               <em><font-awesome-icon icon="phone-slash" /></em>
             </li>
             <li @click="toggleModal('voiceSettings')">
-              Voice &amp; video settings
+              {{ $t("Voice & video settings") }}
               <em><font-awesome-icon icon="sliders-h" /></em>
             </li>
-            <li @click="$store.commit('voice/toggleChat')">Chat<em>[T]</em></li>
+            <li @click="$store.commit('voice/toggleChat')">
+              {{ $t("Chat") }}<em>[T]</em>
+            </li>
             <template v-if="!session.isSpectator">
               <li @click="toggleComms('isWhisperAllowed')">
-                Private conversations
+                {{ $t("Private conversations") }}
                 <em>
                   <font-awesome-icon
                     :icon="[
@@ -249,7 +266,7 @@
                 </em>
               </li>
               <li @click="toggleComms('isSpectatorVoice')">
-                Spectators can talk
+                {{ $t("Spectators can talk") }}
                 <em>
                   <font-awesome-icon
                     :icon="[
@@ -261,7 +278,9 @@
               </li>
               <li @click="toggleMuteAll">
                 {{
-                  isEveryoneMuted ? "Unmute all players" : "Mute all players"
+                  isEveryoneMuted
+                    ? $t("Unmute all players")
+                    : $t("Mute all players")
                 }}
                 <em>
                   <font-awesome-icon
@@ -273,12 +292,12 @@
                 v-if="voice.comms.rooms.length"
                 @click="$store.$voice.closeAllConversations()"
               >
-                Call everyone to town
+                {{ $t("Call everyone to town") }}
                 <em><font-awesome-icon icon="door-open" /></em>
               </li>
             </template>
             <li @click="leaveSession">
-              Leave Session
+              {{ $t("Leave Session") }}
               <em>{{ session.sessionId }}</em>
             </li>
           </template>
@@ -286,60 +305,62 @@
 
         <template v-if="tab === 'players' && !session.isSpectator">
           <!-- Users -->
-          <li class="headline">Players</li>
-          <li @click="addPlayer" v-if="players.length < 20">Add<em>[A]</em></li>
+          <li class="headline">{{ $t("Players") }}</li>
+          <li @click="addPlayer" v-if="players.length < 20">
+            {{ $t("Add") }}<em>[A]</em>
+          </li>
           <li @click="randomizeSeatings" v-if="players.length > 2">
-            Randomize
+            {{ $t("Randomize") }}
             <em><font-awesome-icon icon="dice" /></em>
           </li>
           <li @click="clearPlayers" v-if="players.length">
-            Remove all
+            {{ $t("Remove all") }}
             <em><font-awesome-icon icon="trash-alt" /></em>
           </li>
         </template>
 
         <template v-if="tab === 'characters'">
           <!-- Characters -->
-          <li class="headline">Characters</li>
+          <li class="headline">{{ $t("Characters") }}</li>
           <li v-if="!session.isSpectator" @click="toggleModal('edition')">
-            Select Edition
+            {{ $t("Select Edition") }}
             <em>[E]</em>
           </li>
           <li
             @click="toggleModal('roles')"
             v-if="!session.isSpectator && players.length > 4"
           >
-            Choose & Assign
+            {{ $t("Choose & Assign") }}
             <em>[C]</em>
           </li>
           <li v-if="!session.isSpectator" @click="toggleModal('fabled')">
-            Add Fabled
+            {{ $t("Add Fabled") }}
             <em><font-awesome-icon icon="dragon" /></em>
           </li>
           <li @click="clearRoles" v-if="players.length">
-            Remove all
+            {{ $t("Remove all") }}
             <em><font-awesome-icon icon="trash-alt" /></em>
           </li>
         </template>
 
         <template v-if="tab === 'help'">
           <!-- Help -->
-          <li class="headline">Help</li>
+          <li class="headline">{{ $t("Help") }}</li>
           <li @click="toggleModal('reference')">
-            Reference Sheet
+            {{ $t("Reference Sheet") }}
             <em>[R]</em>
           </li>
           <li @click="toggleModal('nightOrder')">
-            Night Order Sheet
+            {{ $t("Night Order Sheet") }}
             <em>[N]</em>
           </li>
           <li @click="toggleModal('gameState')">
-            Game State JSON
+            {{ $t("Game State JSON") }}
             <em><font-awesome-icon icon="file-code" /></em>
           </li>
           <li>
             <a href="https://discord.gg/Gd7ybwWbFk" target="_blank">
-              Join Discord
+              {{ $t("Join Discord") }}
             </a>
             <em>
               <a href="https://discord.gg/Gd7ybwWbFk" target="_blank">
@@ -349,7 +370,7 @@
           </li>
           <li>
             <a href="https://github.com/bra1n/townsquare" target="_blank">
-              Source code
+              {{ $t("Source code") }}
             </a>
             <em>
               <a href="https://github.com/bra1n/townsquare" target="_blank">
@@ -401,7 +422,7 @@ export default {
       });
     },
     setBackground() {
-      const background = prompt("Enter custom background URL");
+      const background = prompt(this.$t("Enter custom background URL"));
       if (background || background === "") {
         this.$store.commit("setBackground", background);
       }
@@ -409,7 +430,7 @@ export default {
     hostSession() {
       if (this.session.sessionId) return;
       const sessionId = prompt(
-        "Enter a channel number / name for your session",
+        this.$t(this.$t("Enter a channel number / name for your session")),
         Math.round(Math.random() * 10000)
       );
       if (sessionId) {
@@ -426,8 +447,11 @@ export default {
         return;
       }
       const name = prompt(
-        "Name of your game in the public list",
-        this.session.publicName || `${this.edition.name || "Custom"} game`
+        this.$t(this.$t("Name of your game in the public list")),
+        this.session.publicName ||
+          this.$t("{edition} game", {
+            edition: this.edition.name || this.$t("Custom")
+          })
       );
       if (name) {
         this.$store.commit("session/setPublic", { isPublic: true, name });
@@ -447,8 +471,9 @@ export default {
     },
     distributeRoles() {
       if (this.session.isSpectator) return;
-      const popup =
-        "Do you want to distribute assigned characters to all SEATED players?";
+      const popup = this.$t(
+        "Do you want to distribute assigned characters to all SEATED players?"
+      );
       if (confirm(popup)) {
         this.$store.commit("session/distributeRoles", true);
         setTimeout(
@@ -460,8 +485,9 @@ export default {
       }
     },
     imageOptIn() {
-      const popup =
-        "Are you sure you want to allow custom images? A malicious script file author might track your IP address this way.";
+      const popup = this.$t(
+        "Are you sure you want to allow custom images? A malicious script file author might track your IP address this way."
+      );
       if (this.grimoire.isImageOptIn || confirm(popup)) {
         this.toggleImageOptIn();
       }
@@ -469,7 +495,11 @@ export default {
     joinSession() {
       if (this.session.sessionId) return this.leaveSession();
       let sessionId = prompt(
-        "Enter the channel number / name of the session you want to join"
+        this.$t(
+          this.$t(
+            "Enter the channel number / name of the session you want to join"
+          )
+        )
       );
       if (sessionId.match(/^https?:\/\//i)) {
         sessionId = sessionId.split("#").pop();
@@ -482,7 +512,9 @@ export default {
       }
     },
     leaveSession() {
-      if (confirm("Are you sure you want to leave the active live game?")) {
+      if (
+        confirm(this.$t("Are you sure you want to leave the active live game?"))
+      ) {
         this.$store.commit("session/setSpectator", false);
         this.$store.commit("session/setSessionId", "");
       }
@@ -490,20 +522,20 @@ export default {
     addPlayer() {
       if (this.session.isSpectator) return;
       if (this.players.length >= 20) return;
-      const name = prompt("Player name");
+      const name = prompt(this.$t("Player name"));
       if (name) {
         this.$store.commit("players/add", name);
       }
     },
     randomizeSeatings() {
       if (this.session.isSpectator) return;
-      if (confirm("Are you sure you want to randomize seatings?")) {
+      if (confirm(this.$t("Are you sure you want to randomize seatings?"))) {
         this.$store.dispatch("players/randomize");
       }
     },
     clearPlayers() {
       if (this.session.isSpectator) return;
-      if (confirm("Are you sure you want to remove all players?")) {
+      if (confirm(this.$t("Are you sure you want to remove all players?"))) {
         // abort vote if in progress
         if (this.session.nomination) {
           this.$store.commit("session/nomination");
@@ -512,7 +544,9 @@ export default {
       }
     },
     clearRoles() {
-      if (confirm("Are you sure you want to remove all player roles?")) {
+      if (
+        confirm(this.$t("Are you sure you want to remove all player roles?"))
+      ) {
         this.$store.dispatch("players/clearRoles");
       }
     },
@@ -520,7 +554,11 @@ export default {
       if (this.session.isSpectator) return;
       if (
         confirm(
-          "Start a new game? The day counter, game log, timer and vote history are cleared. Players and characters stay."
+          this.$t(
+            this.$t(
+              "Start a new game? The day counter, game log, timer and vote history are cleared. Players and characters stay."
+            )
+          )
         )
       ) {
         if (this.session.nomination) {

@@ -60,13 +60,13 @@
           icon="comments"
           class="room"
           :style="{ color: roomColor }"
-          title="In a private conversation"
+          :title="$t('In a private conversation')"
         />
         <font-awesome-icon
           v-if="isVoiceMuted"
           icon="microphone-slash"
           class="muted"
-          title="Muted by the Storyteller"
+          :title="$t('Muted by the Storyteller')"
         />
       </div>
 
@@ -75,38 +75,38 @@
         <font-awesome-icon
           icon="hand-paper"
           class="vote"
-          title="Hand UP"
+          :title="$t('Hand UP')"
           @click="vote()"
         />
         <font-awesome-icon
           icon="times"
           class="vote"
-          title="Hand DOWN"
+          :title="$t('Hand DOWN')"
           @click="vote()"
         />
         <font-awesome-icon
           icon="times-circle"
           class="cancel"
-          title="Cancel"
+          :title="$t('Cancel')"
           @click="cancel()"
         />
         <font-awesome-icon
           icon="exchange-alt"
           class="swap"
           @click="swapPlayer(player)"
-          title="Swap seats with this player"
+          :title="$t('Swap seats with this player')"
         />
         <font-awesome-icon
           icon="redo-alt"
           class="move"
           @click="movePlayer(player)"
-          title="Move player to this seat"
+          :title="$t('Move player to this seat')"
         />
         <font-awesome-icon
           icon="hand-point-right"
           class="nominate"
           @click="nominatePlayer(player)"
-          title="Nominate this player"
+          :title="$t('Nominate this player')"
         />
       </div>
 
@@ -124,7 +124,7 @@
         v-if="isReady"
         icon="check"
         class="ready"
-        title="Ready"
+        :title="$t('Ready')"
       />
 
       <!-- Claimed seat icon -->
@@ -141,7 +141,7 @@
         class="has-vote"
         v-if="player.isDead && !player.isVoteless"
         @click="updatePlayer('isVoteless', true)"
-        title="Ghost vote"
+        :title="$t('Ghost vote')"
       />
 
       <!-- On block icon -->
@@ -169,39 +169,39 @@
               (session.isSpectator && player.id === session.playerId)
             "
           >
-            <font-awesome-icon icon="venus-mars" />Change Pronouns
+            <font-awesome-icon icon="venus-mars" />{{ $t("Change Pronouns") }}
           </li>
           <template v-if="!session.isSpectator">
             <li @click="changeName">
-              <font-awesome-icon icon="user-edit" />Rename
+              <font-awesome-icon icon="user-edit" />{{ $t("Rename") }}
             </li>
             <li @click="movePlayer()" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="redo-alt" />
-              Move player
+              {{ $t("Move player") }}
             </li>
             <li @click="swapPlayer()" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="exchange-alt" />
-              Swap seats
+              {{ $t("Swap seats") }}
             </li>
             <li @click="removePlayer" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="times-circle" />
-              Remove
+              {{ $t("Remove") }}
             </li>
             <li
               @click="updatePlayer('id', '', true)"
               v-if="player.id && session.sessionId"
             >
               <font-awesome-icon icon="chair" />
-              Empty seat
+              {{ $t("Empty seat") }}
             </li>
             <li @click="showInfo">
               <font-awesome-icon icon="eye" />
-              Show info
+              {{ $t("Show info") }}
             </li>
             <template v-if="!session.nomination">
               <li @click="nominatePlayer()">
                 <font-awesome-icon icon="hand-point-right" />
-                Nomination
+                {{ $t("Nomination") }}
               </li>
             </template>
           </template>
@@ -213,7 +213,9 @@
             >
               <font-awesome-icon icon="user-secret" />
               {{
-                session.isSpectator ? "Ask to talk privately" : "Talk privately"
+                session.isSpectator
+                  ? $t("Ask to talk privately")
+                  : $t("Talk privately")
               }}
             </li>
             <li
@@ -221,25 +223,25 @@
               @click="joinConversation"
             >
               <font-awesome-icon icon="headphones" />
-              Join conversation
+              {{ $t("Join conversation") }}
             </li>
             <li v-if="!session.isSpectator && room" @click="sendToTown">
               <font-awesome-icon icon="door-open" />
-              Send to town square
+              {{ $t("Send to town square") }}
             </li>
             <li v-if="voiceRules.canMessage(myId, player.id)" @click="openChat">
               <font-awesome-icon icon="envelope" />
-              Send message
+              {{ $t("Send message") }}
             </li>
             <li v-if="!session.isSpectator" @click="toggleVoiceMute">
               <font-awesome-icon
                 :icon="isVoiceMuted ? 'microphone' : 'microphone-slash'"
               />
-              {{ isVoiceMuted ? "Allow to talk" : "Mute player" }}
+              {{ isVoiceMuted ? $t("Allow to talk") : $t("Mute player") }}
             </li>
             <li v-if="voice.isJoined" class="volume" @click.stop>
               <font-awesome-icon icon="volume-up" />
-              Volume
+              {{ $t("Volume") }}
               <font-awesome-icon
                 icon="minus-circle"
                 @click.stop="changeVolume(-0.25)"
@@ -253,12 +255,14 @@
           </template>
           <li @click="editNote">
             <font-awesome-icon icon="pen" />
-            {{ note ? "Edit my note" : "Add a note" }}
+            {{ note ? $t("Edit my note") : $t("Add a note") }}
           </li>
           <li v-if="canRequestNomination" @click="requestNomination">
             <font-awesome-icon icon="hand-point-right" />
             {{
-              player.role.team === "traveler" ? "Call for exile" : "Nominate"
+              player.role.team === "traveler"
+                ? $t("Call for exile")
+                : $t("Nominate")
             }}
           </li>
           <li
@@ -267,11 +271,11 @@
             :class="{ disabled: player.id && player.id !== session.playerId }"
           >
             <font-awesome-icon icon="chair" />
-            <template v-if="!player.id"> Claim seat </template>
+            <template v-if="!player.id"> {{ $t("Claim seat") }} </template>
             <template v-else-if="player.id === session.playerId">
-              Vacate seat
+              {{ $t("Vacate seat") }}
             </template>
-            <template v-else> Seat occupied</template>
+            <template v-else> {{ $t("Seat occupied") }}</template>
           </li>
         </ul>
       </transition>
@@ -432,7 +436,7 @@ export default {
     changePronouns() {
       if (this.session.isSpectator && this.player.id !== this.session.playerId)
         return;
-      const pronouns = prompt("Player pronouns", this.player.pronouns);
+      const pronouns = prompt(this.$t("Player pronouns"), this.player.pronouns);
       //Only update pronouns if not null (prompt was not cancelled)
       if (pronouns !== null) {
         this.updatePlayer("pronouns", pronouns, true);
@@ -463,7 +467,8 @@ export default {
     },
     changeName() {
       if (this.session.isSpectator) return;
-      const name = prompt("Player name", this.player.name) || this.player.name;
+      const name =
+        prompt(this.$t("Player name"), this.player.name) || this.player.name;
       this.updatePlayer("name", name, true);
     },
     removeReminder(reminder) {
@@ -513,7 +518,9 @@ export default {
     editNote() {
       this.isMenuOpen = false;
       const note = prompt(
-        `Your private note on ${this.player.name} (only you see it)`,
+        this.$t("Your private note on {name} (only you see it)", {
+          name: this.player.name
+        }),
         this.note
       );
       if (note !== null) {
@@ -540,7 +547,7 @@ export default {
       this.$store.$session.requestNomination(nomination);
       this.$store.commit(
         "voice/addNotice",
-        "You asked the Storyteller to start your nomination."
+        this.$t("You asked the Storyteller to start your nomination.")
       );
       // stop waiting if the Storyteller doesn't answer
       setTimeout(() => {

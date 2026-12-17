@@ -8,16 +8,16 @@
       @click="toggleModal('reference')"
       icon="address-card"
       class="toggle"
-      title="Show Character Reference"
+      :title="$t('Show Character Reference')"
     />
     <h3>
-      Night Order
+      {{ $t("Night Order") }}
       <font-awesome-icon icon="cloud-moon" />
-      {{ edition.name || "Custom Script" }}
+      {{ edition.name || $t("Custom Script") }}
     </h3>
     <div class="night">
       <ul class="first">
-        <li class="headline">First Night</li>
+        <li class="headline">{{ $t("First Night") }}</li>
         <li
           v-for="role in rolesFirstNight"
           :key="role.name"
@@ -50,7 +50,7 @@
         </li>
       </ul>
       <ul class="other">
-        <li class="headline">Other Nights</li>
+        <li class="headline">{{ $t("Other Nights") }}</li>
         <li
           v-for="role in rolesOtherNight"
           :key="role.name"

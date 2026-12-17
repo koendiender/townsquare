@@ -5,19 +5,24 @@
     @close="toggleModal('publicGames')"
   >
     <h3>
-      Public games
+      {{ $t("Public games") }}
       <font-awesome-icon
         icon="redo-alt"
         class="refresh"
-        title="Refresh"
+        :title="$t('Refresh')"
         @click="load"
       />
     </h3>
     <p v-if="error" class="empty">{{ error }}</p>
-    <p v-else-if="loading && !games.length" class="empty">Loading…</p>
+    <p v-else-if="loading && !games.length" class="empty">
+      {{ $t("Loading…") }}
+    </p>
     <p v-else-if="!games.length" class="empty">
-      No public games right now. Storytellers can list their session in the Live
-      Session tab of the menu.
+      {{
+        $t(
+          "No public games right now. Storytellers can list their session in the Live Session tab of the menu."
+        )
+      }}
     </p>
     <ul>
       <li v-for="game in games" :key="game.channel">
@@ -26,13 +31,15 @@
           <small>{{ game.edition }}</small>
         </div>
         <span class="phase">{{ game.phase }}</span>
-        <span class="seats" title="Seated players / seats">
+        <span class="seats" :title="$t('Seated players / seats')">
           <font-awesome-icon icon="chair" /> {{ game.seated }}/{{ game.seats }}
         </span>
-        <span class="connected" title="Connected">
+        <span class="connected" :title="$t('Connected')">
           <font-awesome-icon icon="users" /> {{ game.connected }}
         </span>
-        <span class="button townsfolk" @click="join(game.channel)">Join</span>
+        <span class="button townsfolk" @click="join(game.channel)">{{
+          $t("Join")
+        }}</span>
       </li>
     </ul>
   </Modal>
@@ -84,7 +91,8 @@ export default {
     },
     join(channel) {
       if (this.session.sessionId) {
-        if (!confirm("Leave your current session and join this game?")) return;
+        if (!confirm(this.$t("Leave your current session and join this game?")))
+          return;
         this.$store.commit("session/setSessionId", "");
       }
       this.$store.commit("session/clearVoteHistory");

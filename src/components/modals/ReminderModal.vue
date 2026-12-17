@@ -3,7 +3,7 @@
     v-if="modals.reminder && availableReminders.length && players[playerIndex]"
     @close="toggleModal('reminder')"
   >
-    <h3>Choose a reminder token:</h3>
+    <h3>{{ $t("Choose a reminder token:") }}</h3>
     <ul class="reminders">
       <li
         v-for="reminder in availableReminders"
@@ -91,7 +91,7 @@ export default {
       const player = this.$store.state.players.players[this.playerIndex];
       let value;
       if (reminder.role === "custom") {
-        const name = prompt("Add a custom reminder note");
+        const name = prompt(this.$t("Add a custom reminder note"));
         if (!name) return;
         value = [...player.reminders, { role: "custom", name }];
       } else {

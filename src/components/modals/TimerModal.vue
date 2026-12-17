@@ -1,7 +1,11 @@
 <template>
   <Modal class="timer-modal" v-if="modals.timer" @close="toggleModal('timer')">
-    <h3>Start a timer</h3>
-    <p>Everyone in the session sees the timer and hears when it runs out.</p>
+    <h3>{{ $t("Start a timer") }}</h3>
+    <p>
+      {{
+        $t("Everyone in the session sees the timer and hears when it runs out.")
+      }}
+    </p>
     <div class="labels">
       <span
         v-for="preset in labels"
@@ -16,7 +20,7 @@
       class="label"
       v-model="label"
       maxlength="60"
-      placeholder="Label (optional)"
+      :placeholder="$t('Label (optional)')"
     />
     <div class="button-group">
       <div
@@ -30,8 +34,8 @@
     </div>
     <div class="custom">
       <input type="number" min="0.25" max="120" step="0.25" v-model="custom" />
-      minutes
-      <div class="button" @click="start(custom)">Start</div>
+      {{ $t("minutes") }}
+      <div class="button" @click="start(custom)">{{ $t("Start") }}</div>
     </div>
   </Modal>
 </template>
@@ -44,8 +48,13 @@ export default {
   components: { Modal },
   data() {
     return {
-      label: "Discussion",
-      labels: ["Discussion", "Private chats", "Nominations", "Night"],
+      label: this.$t("Discussion"),
+      labels: [
+        this.$t("Discussion"),
+        this.$t("Private chats"),
+        this.$t("Nominations"),
+        this.$t("Night")
+      ],
       durations: [1, 2, 3, 5, 8, 10],
       custom: 4
     };

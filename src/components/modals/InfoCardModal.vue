@@ -4,11 +4,11 @@
     v-if="modals.infoCard && !session.isSpectator"
     @close="toggleModal('infoCard')"
   >
-    <h3>Show info to a player</h3>
+    <h3>{{ $t("Show info to a player") }}</h3>
     <div class="row">
-      <label>Player</label>
+      <label>{{ $t("Player") }}</label>
       <select v-model.number="target" @change="applyPreset(preset)">
-        <option :value="-1">– nobody, show on this screen –</option>
+        <option :value="-1">{{ $t("– nobody, show on this screen –") }}</option>
         <option
           v-for="(player, index) in players"
           :key="index"
@@ -16,7 +16,7 @@
           :disabled="!player.name"
         >
           {{ player.name }}{{ player.role.name ? ` (${player.role.name})` : ""
-          }}{{ session.sessionId && !player.id ? " – not seated" : "" }}
+          }}{{ session.sessionId && !player.id ? $t(" – not seated") : "" }}
         </option>
       </select>
     </div>
@@ -31,11 +31,11 @@
       >
     </div>
     <div class="row">
-      <label>Title</label>
+      <label>{{ $t("Title") }}</label>
       <input v-model="card.title" maxlength="80" />
     </div>
     <div class="row">
-      <label>Characters</label>
+      <label>{{ $t("Characters") }}</label>
       <div class="chosen">
         <span
           v-for="(role, index) in card.roles"
@@ -43,12 +43,12 @@
           class="chip"
           :class="role.team"
           @click="card.roles.splice(index, 1)"
-          title="Remove"
+          :title="$t('Remove')"
         >
           <img :src="$tokenImage(role)" alt="" />{{ role.name }} ×
         </span>
         <span class="chip add" @click="isPicking = !isPicking">
-          <font-awesome-icon icon="plus-circle" /> Add
+          <font-awesome-icon icon="plus-circle" /> {{ $t("Add") }}
         </span>
       </div>
     </div>
@@ -65,11 +65,11 @@
       </li>
     </ul>
     <div class="row" v-if="card.roles.length && card.players.length">
-      <label>Characters title</label>
+      <label>{{ $t("Characters title") }}</label>
       <input v-model="card.rolesTitle" maxlength="80" />
     </div>
     <div class="row">
-      <label>Players</label>
+      <label>{{ $t("Players") }}</label>
       <div class="chosen">
         <span
           v-for="player in players"
@@ -82,15 +82,15 @@
       </div>
     </div>
     <div class="row">
-      <label>Alignment</label>
+      <label>{{ $t("Alignment") }}</label>
       <select v-model="card.alignment">
         <option value="">–</option>
-        <option value="good">You are good</option>
-        <option value="evil">You are evil</option>
+        <option value="good">{{ $t("You are good") }}</option>
+        <option value="evil">{{ $t("You are evil") }}</option>
       </select>
     </div>
     <div class="row">
-      <label>Text</label>
+      <label>{{ $t("Text") }}</label>
       <textarea v-model="card.text" rows="2" maxlength="500"></textarea>
     </div>
     <div class="button-group">
@@ -109,7 +109,7 @@
       </div>
       <div class="button" @click="showHere">
         <font-awesome-icon icon="eye" />
-        Show on this screen
+        {{ $t("Show on this screen") }}
       </div>
     </div>
   </Modal>
@@ -198,7 +198,7 @@ export default {
       });
       this.$store.commit(
         "voice/addNotice",
-        `Info sent to ${this.targetPlayer.name}.`
+        this.$t("Info sent to {name}.", { name: this.targetPlayer.name })
       );
       this.toggleModal("infoCard");
     },

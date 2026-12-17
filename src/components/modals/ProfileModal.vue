@@ -1,24 +1,36 @@
 <template>
   <Modal class="profile" v-if="modals.profile" @close="toggleModal('profile')">
     <h3>
-      My profile
+      {{ $t("My profile") }}
       <font-awesome-icon icon="user" />
     </h3>
     <p class="hint">
-      Kept in this browser. When you take a seat, the Storyteller receives your
-      name and pronouns and fills them in if the seat has none.
+      {{
+        $t(
+          "Kept in this browser. When you take a seat, the Storyteller receives your name and pronouns and fills them in if the seat has none."
+        )
+      }}
     </p>
     <label>
-      Name
+      {{ $t("Name") }}
       <input v-model.lazy="name" maxlength="40" />
     </label>
     <label>
-      Pronouns
+      {{ $t("Pronouns") }}
       <input
         v-model.lazy="pronouns"
         maxlength="30"
-        placeholder="e.g. she/her"
+        :placeholder="$t('e.g. she/her')"
       />
+    </label>
+    <label>
+      {{ $t("Language") }}
+      <select v-model="language">
+        <option value="">{{ $t("Automatic (browser language)") }}</option>
+        <option v-for="lang in languages" :key="lang.id" :value="lang.id">
+          {{ lang.name }}
+        </option>
+      </select>
     </label>
     <slot></slot>
   </Modal>
@@ -27,10 +39,20 @@
 <script>
 import { mapMutations, mapState } from "vuex";
 import Modal from "./Modal";
+import { LANGUAGES } from "../../i18n";
 
 export default {
   components: { Modal },
+  data: () => ({ languages: LANGUAGES }),
   computed: {
+    language: {
+      get() {
+        return this.profile.language || "";
+      },
+      set(language) {
+        this.$store.commit("profile/setProfile", { language });
+      }
+    },
     ...mapState(["modals", "profile"]),
     name: {
       get() {

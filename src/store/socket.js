@@ -1,4 +1,5 @@
 import VoiceChat from "./voice";
+import { t } from "../i18n";
 
 class LiveSession {
   constructor(store) {
@@ -524,9 +525,10 @@ class LiveSession {
           }
         });
         alert(
-          `This session contains custom characters that can't be found. ` +
-            `Please load them before joining! ` +
-            `Missing roles: ${missing.join(", ")}`
+          t(
+            "This session contains custom characters that can't be found. Please load them before joining! Missing roles: {roles}",
+            { roles: missing.join(", ") }
+          )
         );
         this.disconnect();
         this._store.commit("toggleModal", "edition");
@@ -1099,7 +1101,7 @@ class LiveSession {
     if (!accepted) {
       this._store.commit(
         "voice/addNotice",
-        "The Storyteller declined your nomination."
+        t("The Storyteller declined your nomination.")
       );
     }
   }
@@ -1165,7 +1167,7 @@ class LiveSession {
     if (player) {
       this._store.commit(
         "voice/addNotice",
-        `${player.name} has seen the info.`
+        t("{name} has seen the info.", { name: player.name })
       );
     }
   }

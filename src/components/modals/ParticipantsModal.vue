@@ -4,14 +4,16 @@
     v-if="modals.participants && !session.isSpectator"
     @close="toggleModal('participants')"
   >
-    <h3>Participants</h3>
-    <p v-if="!rows.length" class="empty">Nobody else is connected yet.</p>
+    <h3>{{ $t("Participants") }}</h3>
+    <p v-if="!rows.length" class="empty">
+      {{ $t("Nobody else is connected yet.") }}
+    </p>
     <ul>
       <li v-for="row in rows" :key="row.id">
         <span class="name">
           {{ row.name }}
           <small v-if="row.seat >= 0">seat {{ row.seat + 1 }}</small>
-          <small v-else>spectator</small>
+          <small v-else>{{ $t("spectator") }}</small>
         </span>
         <span
           v-if="session.readyCheck"
@@ -32,10 +34,14 @@
           "
         >
           <font-awesome-icon icon="book-open" />
-          {{ row.isCoStoryteller ? "Co-Storyteller" : "Make co-Storyteller" }}
+          {{
+            row.isCoStoryteller
+              ? $t("Co-Storyteller")
+              : $t("Make co-Storyteller")
+          }}
         </span>
         <span class="button demon" @click="kick(row)">
-          <font-awesome-icon icon="user-slash" /> Remove
+          <font-awesome-icon icon="user-slash" /> {{ $t("Remove") }}
         </span>
       </li>
     </ul>
@@ -74,7 +80,10 @@ export default {
       if (
         !row.isCoStoryteller &&
         !confirm(
-          `${row.name} will see every character and reminder and can change them. Continue?`
+          this.$t(
+            "{name} will see every character and reminder and can change them. Continue?",
+            { name: row.name }
+          )
         )
       ) {
         return;
@@ -85,7 +94,9 @@ export default {
       });
     },
     kick(row) {
-      if (confirm(`Remove ${row.name} from this session?`)) {
+      if (
+        confirm(this.$t("Remove {name} from this session?", { name: row.name }))
+      ) {
         this.$store.$session.kick(row.id);
       }
     },

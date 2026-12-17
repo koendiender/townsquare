@@ -8,7 +8,7 @@
     <div class="label" v-if="game.timer.label">{{ game.timer.label }}</div>
     <div class="time">
       <font-awesome-icon icon="hourglass-half" />
-      {{ remaining > 0 ? formatted : "Time's up!" }}
+      {{ remaining > 0 ? formatted : $t("Time's up!") }}
     </div>
     <div class="bar">
       <span :style="{ width: progress + '%' }"></span>
@@ -16,15 +16,19 @@
     <div class="controls" v-if="!session.isSpectator">
       <font-awesome-icon
         icon="minus-circle"
-        title="One minute less"
+        :title="$t('One minute less')"
         @click="adjust(-60)"
       />
       <font-awesome-icon
         icon="plus-circle"
-        title="One minute more"
+        :title="$t('One minute more')"
         @click="adjust(60)"
       />
-      <font-awesome-icon icon="times-circle" title="Stop" @click="stop" />
+      <font-awesome-icon
+        icon="times-circle"
+        :title="$t('Stop')"
+        @click="stop"
+      />
     </div>
   </div>
 </template>

@@ -6,7 +6,7 @@
     <header @click.self="isCollapsed = !isCollapsed">
       <span @click="isCollapsed = !isCollapsed">
         <font-awesome-icon icon="cloud-moon" />
-        {{ isFirstNight ? "First night" : `Night ${game.day || ""}` }}
+        {{ isFirstNight ? $t("First night") : `Night ${game.day || ""}` }}
         <small>{{ index + 1 }} / {{ steps.length }}</small>
         <small v-if="isCollapsed && step"> · {{ step.name }}</small>
       </span>
@@ -19,7 +19,7 @@
       <font-awesome-icon
         icon="times-circle"
         class="close"
-        title="Close"
+        :title="$t('Close')"
         @click="$store.commit('game/toggleNightHelper', false)"
       />
     </header>
@@ -51,20 +51,20 @@
     </div>
     <footer v-if="!isCollapsed">
       <span class="button" :class="{ disabled: index === 0 }" @click="go(-1)">
-        <font-awesome-icon icon="chevron-left" /> Back
+        <font-awesome-icon icon="chevron-left" /> {{ $t("Back") }}
       </span>
-      <label title="Also list characters of dead players">
-        <input type="checkbox" v-model="showDead" /> dead
+      <label :title="$t('Also list characters of dead players')">
+        <input type="checkbox" v-model="showDead" /> {{ $t("dead") }}
       </label>
       <span
         v-if="index < steps.length - 1"
         class="button townsfolk"
         @click="go(1)"
       >
-        Next <font-awesome-icon icon="chevron-right" />
+        {{ $t("Next") }} <font-awesome-icon icon="chevron-right" />
       </span>
       <span v-else class="button townsfolk" @click="finishNight">
-        <font-awesome-icon icon="sun" /> Dawn
+        <font-awesome-icon icon="sun" /> {{ $t(this.$t("Dawn")) }}
       </span>
     </footer>
     <ol class="overview" v-if="!isCollapsed">
@@ -128,8 +128,10 @@ export default {
         {
           id: "dusk",
           order: 0,
-          name: "Dusk",
-          text: "Check that all eyes are closed. Some Travelers and Fabled act.",
+          name: this.$t("Dusk"),
+          text: this.$t(
+            "Check that all eyes are closed. Some Travelers and Fabled act."
+          ),
           seats: []
         }
       ];
@@ -138,14 +140,16 @@ export default {
           {
             id: "minioninfo",
             order: nightsheet.firstNight.minioninfo,
-            name: "Minion info",
+            name: this.$t("Minion info"),
             team: "minion",
-            text:
-              "If there is more than one Minion, they all make eye contact with each other. " +
-              "Show the “This is the Demon” card. Point to the Demon.",
+            text: this.$t(
+              "If there is more than one Minion, they all make eye contact with each other. Show the “This is the Demon” card. Point to the Demon."
+            ),
             seats: minions,
             info: minions.map(seat => ({
-              label: `Demon to ${this.players[seat].name}`,
+              label: this.$t("Demon to {name}", {
+                name: this.players[seat].name
+              }),
               target: seat,
               preset: "demon"
             }))
@@ -153,14 +157,16 @@ export default {
           {
             id: "demoninfo",
             order: nightsheet.firstNight.demoninfo,
-            name: "Demon info & bluffs",
+            name: this.$t("Demon info & bluffs"),
             team: "demon",
-            text:
-              "Show the “These are your minions” card. Point to each Minion. " +
-              "Show the “These characters are not in play” card. Show 3 character tokens of good characters not in play.",
+            text: this.$t(
+              "Show the “These are your minions” card. Point to each Minion. Show the “These characters are not in play” card. Show 3 character tokens of good characters not in play."
+            ),
             seats: demons,
             info: demons.map(seat => ({
-              label: `Minions & bluffs to ${this.players[seat].name}`,
+              label: this.$t("Minions & bluffs to {name}", {
+                name: this.players[seat].name
+              }),
               target: seat,
               preset: "minions"
             }))
@@ -185,7 +191,9 @@ export default {
           text: role[reminderKey] || role.ability,
           seats,
           info: seats.map(seat => ({
-            label: `Info to ${this.players[seat].name}`,
+            label: this.$t("Info to {name}", {
+              name: this.players[seat].name
+            }),
             target: seat,
             preset: "custom",
             title: role.name
@@ -209,7 +217,9 @@ export default {
         id: "dawn",
         order: Infinity,
         name: "Dawn",
-        text: "Wait a few seconds. Call for eyes open, then say who died.",
+        text: this.$t(
+          "Wait a few seconds. Call for eyes open, then say who died."
+        ),
         seats: []
       });
       return steps

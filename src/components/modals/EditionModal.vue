@@ -1,7 +1,7 @@
 <template>
   <Modal class="editions" v-if="modals.edition" @close="toggleModal('edition')">
     <div v-if="!isCustom">
-      <h3>Select an edition:</h3>
+      <h3>{{ $t("Select an edition:") }}</h3>
       <ul class="editions">
         <li
           v-for="edition in editions"
@@ -24,29 +24,37 @@
             backgroundImage: `url(${require('../../assets/editions/custom.png')})`
           }"
         >
-          Custom Script / Characters
+          {{ $t("Custom Script / Characters") }}
         </li>
       </ul>
     </div>
     <div class="custom" v-else>
-      <h3>Load custom script / characters</h3>
-      To play with a custom script, you need to select the characters you want
-      to play with in the official
-      <a href="https://script.bloodontheclocktower.com/" target="_blank"
-        >Script Tool</a
-      >
-      and then upload the generated "custom-list.json" either directly here or
-      provide a URL to such a hosted JSON file.<br />
+      <h3>{{ $t("Load custom script / characters") }}</h3>
+      {{
+        $t(
+          "To play with a custom script, you need to select the characters you want to play with in the official"
+        )
+      }}
+      <a href="https://script.bloodontheclocktower.com/" target="_blank">{{
+        $t("Script Tool")
+      }}</a>
+      {{
+        $t(
+          'and then upload the generated "custom-list.json" either directly here or provide a URL to such a hosted JSON file.'
+        )
+      }}<br />
       <br />
-      To play with custom characters, please read
+      {{ $t("To play with custom characters, please read") }}
       <a
         href="https://github.com/bra1n/townsquare#custom-characters"
         target="_blank"
-        >the documentation</a
+        >{{ $t("the documentation") }}</a
       >
-      on how to write a custom character definition file.
-      <b>Only load custom JSON files from sources that you trust!</b>
-      <h3>Some popular custom scripts:</h3>
+      {{ $t("on how to write a custom character definition file.") }}
+      <b>{{
+        $t("Only load custom JSON files from sources that you trust!")
+      }}</b>
+      <h3>{{ $t("Some popular custom scripts:") }}</h3>
       <ul class="scripts">
         <li
           v-for="(script, index) in scripts"
@@ -64,16 +72,17 @@
       />
       <div class="button-group">
         <div class="button" @click="openUpload">
-          <font-awesome-icon icon="file-upload" /> Upload JSON
+          <font-awesome-icon icon="file-upload" /> {{ $t("Upload JSON") }}
         </div>
         <div class="button" @click="promptURL">
-          <font-awesome-icon icon="link" /> Enter URL
+          <font-awesome-icon icon="link" /> {{ $t("Enter URL") }}
         </div>
         <div class="button" @click="readFromClipboard">
-          <font-awesome-icon icon="clipboard" /> Use JSON from Clipboard
+          <font-awesome-icon icon="clipboard" />
+          {{ $t("Use JSON from Clipboard") }}
         </div>
         <div class="button" @click="isCustom = false">
-          <font-awesome-icon icon="undo" /> Back
+          <font-awesome-icon icon="undo" /> {{ $t("Back") }}
         </div>
       </div>
     </div>
@@ -135,7 +144,7 @@ export default {
             const roles = JSON.parse(reader.result);
             this.parseRoles(roles);
           } catch (e) {
-            alert("Error reading custom script: " + e.message);
+            alert(this.$t("Error reading custom script: ") + e.message);
           }
           this.$refs.upload.value = "";
         });
@@ -143,7 +152,7 @@ export default {
       }
     },
     promptURL() {
-      const url = prompt("Enter URL to a custom-script.json file");
+      const url = prompt(this.$t("Enter URL to a custom-script.json file"));
       if (url) {
         this.handleURL(url);
       }
@@ -155,7 +164,7 @@ export default {
           const script = await res.json();
           this.parseRoles(script);
         } catch (e) {
-          alert("Error loading custom script: " + e.message);
+          alert(this.$t("Error loading custom script: ") + e.message);
         }
       }
     },
@@ -165,7 +174,7 @@ export default {
         const roles = JSON.parse(text);
         this.parseRoles(roles);
       } catch (e) {
-        alert("Error reading custom script: " + e.message);
+        alert(this.$t("Error reading custom script: ") + e.message);
       }
     },
     parseRoles(roles) {
