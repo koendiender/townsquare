@@ -31,7 +31,7 @@ export default {
     Modal
   },
   computed: {
-    gamestate: function() {
+    gamestate: function () {
       return JSON.stringify({
         bluffs: this.players.bluffs.map(({ id }) => id),
         edition: this.edition.isOfficial
@@ -57,10 +57,10 @@ export default {
     };
   },
   methods: {
-    copy: function() {
+    copy: function () {
       navigator.clipboard.writeText(this.input || this.gamestate);
     },
-    load: function() {
+    load: function () {
       if (this.session.isSpectator) return;
       try {
         const data = JSON.parse(this.input || this.gamestate);

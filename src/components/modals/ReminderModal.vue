@@ -18,9 +18,11 @@
             backgroundImage: `url(${
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : require('../../assets/icons/' +
-                    (reminder.imageAlt || reminder.role) +
-                    '.png')
+                : require(
+                    '../../assets/icons/' +
+                      (reminder.imageAlt || reminder.role) +
+                      '.png'
+                  )
             })`
           }"
         ></span>
@@ -39,12 +41,14 @@ import { mapMutations, mapState } from "vuex";
  * @param role The role for which the reminder should be generated
  * @return {function(*): {image: string|string[]|string|*, role: *, name: *, imageAlt: string|*}}
  */
-const mapReminder = ({ id, image, imageAlt }) => name => ({
-  role: id,
-  image,
-  imageAlt,
-  name
-});
+const mapReminder =
+  ({ id, image, imageAlt }) =>
+  name => ({
+    role: id,
+    image,
+    imageAlt,
+    name
+  });
 
 export default {
   components: { Modal },

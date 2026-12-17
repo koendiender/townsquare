@@ -32,7 +32,7 @@
 <script>
 export default {
   emits: ["close"],
-  data: function() {
+  data: function () {
     return {
       isMaximized: false
     };

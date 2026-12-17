@@ -8,9 +8,9 @@
           class="edition"
           :class="['edition-' + edition.id]"
           :style="{
-            backgroundImage: `url(${require('../../assets/editions/' +
-              edition.id +
-              '.png')})`
+            backgroundImage: `url(${require(
+              '../../assets/editions/' + edition.id + '.png'
+            )})`
           }"
           :key="edition.id"
           @click="setEdition(edition)"
@@ -89,7 +89,7 @@ export default {
   components: {
     Modal
   },
-  data: function() {
+  data: function () {
     return {
       editions: editionJSON,
       isCustom: false,
@@ -170,7 +170,9 @@ export default {
     },
     parseRoles(roles) {
       if (!roles || !roles.length) return;
-      roles = roles.map(role => typeof role === "string" ? { id: role } : role);
+      roles = roles.map(role =>
+        typeof role === "string" ? { id: role } : role
+      );
       const metaIndex = roles.findIndex(({ id }) => id === "_meta");
       let meta = {};
       if (metaIndex > -1) {
@@ -182,9 +184,9 @@ export default {
         Object.assign({}, meta, { id: "custom" })
       );
       // check for fabled and set those too, if present
-      if (roles.some((role) => this.$store.state.fabled.has(role.id || role))) {
+      if (roles.some(role => this.$store.state.fabled.has(role.id || role))) {
         const fabled = [];
-        roles.forEach((role) => {
+        roles.forEach(role => {
           if (this.$store.state.fabled.has(role.id || role)) {
             fabled.push(this.$store.state.fabled.get(role.id || role));
           }
@@ -210,8 +212,12 @@ ul.editions .edition {
   width: 30%;
   margin: 5px;
   font-size: 120%;
-  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000,
-    1px 1px 0 #000, 0 0 5px rgba(0, 0, 0, 0.75);
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000,
+    0 0 5px rgba(0, 0, 0, 0.75);
   cursor: pointer;
   &:hover {
     color: red;

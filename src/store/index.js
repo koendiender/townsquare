@@ -31,17 +31,21 @@ const getTravelersNotInEdition = (edition = editionJSON[0]) => {
   );
 };
 
-const set = key => ({ grimoire }, val) => {
-  grimoire[key] = val;
-};
-
-const toggle = key => ({ grimoire }, val) => {
-  if (val === true || val === false) {
+const set =
+  key =>
+  ({ grimoire }, val) => {
     grimoire[key] = val;
-  } else {
-    grimoire[key] = !grimoire[key];
-  }
-};
+  };
+
+const toggle =
+  key =>
+  ({ grimoire }, val) => {
+    if (val === true || val === false) {
+      grimoire[key] = val;
+    } else {
+      grimoire[key] = !grimoire[key];
+    }
+  };
 
 const clean = id => id.toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
 
