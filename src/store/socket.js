@@ -1,3 +1,5 @@
+import VoiceChat from "./voice";
+
 class LiveSession {
   constructor(store) {
     // by default, connect to the server that serves this page; set
@@ -17,6 +19,7 @@ class LiveSession {
     this._reconnectTimer = null;
     this._players = {}; // map of players connected to a session
     this._pings = {}; // map of player IDs to ping
+    this._voice = new VoiceChat(store, this);
     // reconnect to previous session
     if (this._store.state.session.sessionId) {
       this.connect(this._store.state.session.sessionId);
@@ -69,6 +72,29 @@ class LiveSession {
   }
 
   /**
+   * Send a voice / chat message to a single participant or everyone ("*").
+   * The server relays these to the target and stamps the sender's id.
+   * @param to participant id, "host" or "*"
+   * @param payload
+   */
+  sendRtc(to, payload) {
+    this._send("rtc", { ...payload, to });
+  }
+
+  /**
+   * HTTP(S) URL of a path on the live session server.
+   * @param path
+   * @returns {string}
+   */
+  httpUrl(path) {
+    return this._wss.replace(/^ws/i, "http").replace(/\/?$/, "/") + path;
+  }
+
+  get voice() {
+    return this._voice;
+  }
+
+  /**
    * Send a message directly to a single playerId, if provided.
    * Otherwise broadcast it.
    * @param playerId player ID or "host", optional
@@ -99,6 +125,7 @@ class LiveSession {
       this.sendGamestate();
     }
     this._ping();
+    this._voice.onSocketOpen();
   }
 
   /**
@@ -211,6 +238,13 @@ class LiveSession {
       case "pronouns":
         this._updatePlayerPronouns(params);
         break;
+      case "rtc":
+        this._voice.handle(params);
+        break;
+      case "comms":
+        if (!this._isSpectator) return;
+        this._store.commit("voice/setComms", params);
+        break;
     }
   }
 
@@ -287,6 +321,7 @@ class LiveSession {
         lockedVote: session.lockedVote,
         isVoteInProgress: session.isVoteInProgress,
         markedPlayer: session.markedPlayer,
+        comms: this._store.state.voice.comms,
         fabled: fabled.map(f => (f.isCustom ? f : { id: f.id })),
         ...(session.nomination ? { votes: session.votes } : {})
       });
@@ -311,7 +346,8 @@ class LiveSession {
       lockedVote,
       isVoteInProgress,
       markedPlayer,
-      fabled
+      fabled,
+      comms
     } = data;
     const players = this._store.state.players.players;
     // adjust number of players
@@ -366,6 +402,7 @@ class LiveSession {
         isVoteInProgress
       });
       this._store.commit("session/setMarkedPlayer", markedPlayer);
+      this._store.commit("voice/setComms", comms);
       this._store.commit("players/setFabled", {
         fabled: fabled.map(f => this._store.state.fabled.get(f.id) || f)
       });
@@ -708,6 +745,14 @@ class LiveSession {
   }
 
   /**
+   * Send the voice / private conversation state. ST only
+   */
+  sendComms() {
+    if (this._isSpectator) return;
+    this._send("comms", this._store.state.voice.comms);
+  }
+
+  /**
    * Send the isVoteHistoryAllowed state. ST only
    */
   setVoteHistoryAllowed() {
@@ -843,11 +888,59 @@ class LiveSession {
 export default store => {
   // setup
   const session = new LiveSession(store);
+  const voice = session.voice;
+  store.$voice = voice;
+  let currentSessionId = store.state.session.sessionId;
 
   // listen to mutations
   store.subscribe(({ type, payload }, state) => {
+    // voice: keep media routing in sync with the game state
+    switch (type) {
+      case "toggleNight":
+        // at dawn everybody wakes up in the town square
+        voice.pruneConversations(!state.grimoire.isNight);
+        voice.updateRouting();
+        break;
+      case "voice/updateComms":
+        session.sendComms();
+        if (payload && "isWhisperAllowed" in payload) {
+          voice.pruneConversations();
+        }
+        voice.updateRouting();
+        break;
+      case "players/set":
+      case "players/clear":
+      case "players/add":
+      case "players/remove":
+      case "players/swap":
+      case "players/move":
+        voice.pruneConversations();
+        voice.updateRouting();
+        break;
+      case "players/update":
+        if (payload.property === "id") {
+          voice.pruneConversations();
+          voice.updateRouting();
+        }
+        break;
+      case "voice/setComms":
+      case "voice/setDeafened":
+      case "voice/setPushToTalk":
+      case "voice/setTalking":
+      case "voice/setVolume":
+      case "voice/setPeerState":
+      case "session/setSpectator":
+        voice.updateRouting();
+        break;
+    }
+
     switch (type) {
       case "session/setSessionId":
+        if (state.session.sessionId !== currentSessionId) {
+          // a different (or no) session: start voice and chat from scratch
+          currentSessionId = state.session.sessionId;
+          voice.reset();
+        }
         if (state.session.sessionId) {
           session.connect(state.session.sessionId);
         } else {

@@ -35,6 +35,10 @@
     <NightOrderModal />
     <VoteHistoryModal />
     <GameStateModal />
+    <VoiceSettingsModal />
+    <VoiceBar />
+    <ChatPanel />
+    <VoiceNotices />
     <Gradients />
     <span id="version">v{{ version }}</span>
   </div>
@@ -56,9 +60,17 @@ import NightOrderModal from "./components/modals/NightOrderModal";
 import FabledModal from "@/components/modals/FabledModal";
 import VoteHistoryModal from "@/components/modals/VoteHistoryModal";
 import GameStateModal from "@/components/modals/GameStateModal";
+import VoiceSettingsModal from "@/components/modals/VoiceSettingsModal";
+import VoiceBar from "@/components/voice/VoiceBar";
+import ChatPanel from "@/components/voice/ChatPanel";
+import VoiceNotices from "@/components/voice/VoiceNotices";
 
 export default {
   components: {
+    VoiceSettingsModal,
+    VoiceBar,
+    ChatPanel,
+    VoiceNotices,
     GameStateModal,
     VoteHistoryModal,
     FabledModal,
@@ -83,8 +95,16 @@ export default {
     };
   },
   methods: {
-    keyup({ key, ctrlKey, metaKey }) {
+    keyup({ key, ctrlKey, metaKey, target }) {
       if (ctrlKey || metaKey) return;
+      // don't trigger shortcuts while typing, e.g. in the chat
+      if (
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       switch (key.toLocaleLowerCase()) {
         case "g":
           this.$store.commit("toggleGrimoire");
@@ -120,6 +140,16 @@ export default {
         case "s":
           if (this.session.isSpectator) return;
           this.$refs.menu.toggleNight();
+          break;
+        case "m":
+          if (this.$store.state.voice.isJoined) {
+            this.$store.$voice.setMicrophone(!this.$store.state.voice.isMicOn);
+          }
+          break;
+        case "t":
+          if (this.session.sessionId) {
+            this.$store.commit("voice/toggleChat");
+          }
           break;
         case "escape":
           this.$store.commit("toggleModal");

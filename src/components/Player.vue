@@ -10,7 +10,8 @@
           'no-vote': player.isVoteless,
           you: session.sessionId && player.id && player.id === session.playerId,
           'vote-yes': session.votes[index],
-          'vote-lock': voteLocked
+          'vote-lock': voteLocked,
+          speaking: isSpeaking
         },
         player.role.team
       ]"
@@ -41,6 +42,32 @@
         :role="player.role"
         @set-role="$emit('trigger', ['openRoleModal'])"
       />
+
+      <!-- Webcam -->
+      <div
+        class="webcam"
+        v-if="webcamStream"
+        :class="{ small: !grimoire.isPublic && !!player.role.id }"
+      >
+        <VideoFeed :stream="webcamStream" :mirrored="player.id === myId" />
+      </div>
+
+      <!-- Voice indicators -->
+      <div class="voice-indicators" v-if="session.sessionId && player.id">
+        <font-awesome-icon
+          v-if="room"
+          icon="comments"
+          class="room"
+          :style="{ color: roomColor }"
+          title="In a private conversation"
+        />
+        <font-awesome-icon
+          v-if="isVoiceMuted"
+          icon="microphone-slash"
+          class="muted"
+          title="Muted by the Storyteller"
+        />
+      </div>
 
       <!-- Overlay icons -->
       <div class="overlay">
@@ -156,6 +183,52 @@
               </li>
             </template>
           </template>
+          <!-- Voice & chat -->
+          <template v-if="isOther">
+            <li
+              @click="talkPrivately"
+              v-if="voiceRules.canInvite(myId, player.id) && !isInMyRoom"
+            >
+              <font-awesome-icon icon="user-secret" />
+              {{
+                session.isSpectator ? "Ask to talk privately" : "Talk privately"
+              }}
+            </li>
+            <li
+              v-if="!session.isSpectator && room && !isInMyRoom"
+              @click="joinConversation"
+            >
+              <font-awesome-icon icon="headphones" />
+              Join conversation
+            </li>
+            <li v-if="!session.isSpectator && room" @click="sendToTown">
+              <font-awesome-icon icon="door-open" />
+              Send to town square
+            </li>
+            <li v-if="voiceRules.canMessage(myId, player.id)" @click="openChat">
+              <font-awesome-icon icon="envelope" />
+              Send message
+            </li>
+            <li v-if="!session.isSpectator" @click="toggleVoiceMute">
+              <font-awesome-icon
+                :icon="isVoiceMuted ? 'microphone' : 'microphone-slash'"
+              />
+              {{ isVoiceMuted ? "Allow to talk" : "Mute player" }}
+            </li>
+            <li v-if="voice.isJoined" class="volume" @click.stop>
+              <font-awesome-icon icon="volume-up" />
+              Volume
+              <font-awesome-icon
+                icon="minus-circle"
+                @click.stop="changeVolume(-0.25)"
+              />
+              {{ Math.round(localVolume * 100) }}%
+              <font-awesome-icon
+                icon="plus-circle"
+                @click.stop="changeVolume(0.25)"
+              />
+            </li>
+          </template>
           <li
             @click="claimSeat"
             v-if="session.isSpectator"
@@ -206,12 +279,15 @@
 
 <script>
 import Token from "./Token";
+import VideoFeed from "./voice/VideoFeed";
 import { mapGetters, mapState } from "vuex";
+import { roomColor } from "../store/comms";
 
 export default {
   emits: ["trigger"],
   components: {
-    Token
+    Token,
+    VideoFeed
   },
   props: {
     player: {
@@ -221,8 +297,48 @@ export default {
   },
   computed: {
     ...mapState("players", ["players"]),
-    ...mapState(["grimoire", "session"]),
+    ...mapState(["grimoire", "session", "voice"]),
     ...mapGetters({ nightOrder: "players/nightOrder" }),
+    ...mapGetters("voice", {
+      myId: "myId",
+      myRoom: "myRoom",
+      voiceRules: "rules"
+    }),
+    isOther() {
+      return (
+        !!this.session.sessionId &&
+        !!this.player.id &&
+        this.player.id !== this.myId
+      );
+    },
+    webcamStream() {
+      if (!this.session.sessionId || !this.player.id) return null;
+      return this.voice.videoStreams[this.player.id] || null;
+    },
+    isSpeaking() {
+      return (
+        !!this.session.sessionId &&
+        !!this.player.id &&
+        !!this.voice.speaking[this.player.id]
+      );
+    },
+    room() {
+      if (!this.session.sessionId || !this.player.id) return null;
+      return this.voiceRules.roomOf(this.player.id);
+    },
+    roomColor() {
+      return roomColor(this.room);
+    },
+    isInMyRoom() {
+      return !!this.room && this.room === this.myRoom;
+    },
+    isVoiceMuted() {
+      return !!this.player.id && this.voiceRules.isMuted(this.player.id);
+    },
+    localVolume() {
+      const volume = this.voice.volumes[this.player.id];
+      return volume === undefined ? 1 : volume;
+    },
     index: function () {
       return this.players.indexOf(this.player);
     },
@@ -334,6 +450,37 @@ export default {
     claimSeat() {
       this.isMenuOpen = false;
       this.$emit("trigger", ["claimSeat"]);
+    },
+    talkPrivately() {
+      this.isMenuOpen = false;
+      this.$store.$voice.invite(this.player.id);
+    },
+    joinConversation() {
+      this.isMenuOpen = false;
+      this.$store.$voice.joinConversationOf(this.player.id);
+    },
+    sendToTown() {
+      this.isMenuOpen = false;
+      this.$store.$voice.removeFromConversation(this.player.id);
+    },
+    openChat() {
+      this.isMenuOpen = false;
+      this.$store.commit("voice/setChatTarget", this.player.id);
+      this.$store.commit("voice/toggleChat", true);
+    },
+    toggleVoiceMute() {
+      if (this.session.isSpectator) return;
+      this.isMenuOpen = false;
+      const { mutedIds } = this.voice.comms;
+      this.$store.commit("voice/updateComms", {
+        mutedIds: this.isVoiceMuted
+          ? mutedIds.filter(id => id !== this.player.id)
+          : [...mutedIds, this.player.id]
+      });
+    },
+    changeVolume(delta) {
+      const volume = Math.max(0, Math.min(1, this.localVolume + delta));
+      this.$store.commit("voice/setVolume", { id: this.player.id, volume });
     },
     /**
      * Allow the ST to override a locked vote.
@@ -702,6 +849,90 @@ li.move:not(.from) .player .overlay svg.move {
 
 .player.you .seat {
   color: $townsfolk;
+}
+
+/***** Webcam & voice *****/
+.player .webcam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid black;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  z-index: 1;
+  pointer-events: none;
+  transition: all 200ms;
+  background: black;
+
+  // the Storyteller's grimoire stays visible, the camera moves aside
+  &.small {
+    width: 40%;
+    left: -10%;
+    top: -10%;
+    z-index: 3;
+  }
+
+  &:before,
+  &:after {
+    content: " ";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background: center center no-repeat;
+  }
+}
+.player.dead .webcam {
+  .video-feed {
+    filter: grayscale(100%) brightness(0.7);
+  }
+  &:after {
+    background-image: url("../assets/death.png");
+    background-size: 100%;
+    opacity: 0.6;
+  }
+}
+.player.dead:not(.no-vote) .webcam:not(.small):before {
+  background-image: url("../assets/vote.png");
+  background-size: 50%;
+  z-index: 1;
+}
+
+.player.speaking {
+  .life,
+  .webcam {
+    box-shadow:
+      0 0 0 4px #3ddc84,
+      0 0 20px 4px #3ddc84;
+  }
+}
+
+.player .voice-indicators {
+  position: absolute;
+  right: -2px;
+  top: 62%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 3;
+  filter: drop-shadow(0 0 3px black);
+  pointer-events: auto;
+
+  .muted {
+    color: #ff6060;
+  }
+}
+
+.player > .menu li.volume svg {
+  cursor: pointer;
+  &:hover {
+    color: red;
+  }
 }
 
 /***** Player name *****/

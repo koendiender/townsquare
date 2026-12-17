@@ -75,6 +75,37 @@ The page connects to the live session server on the host it was loaded from,
 so no configuration is needed. To build a frontend that talks to another
 server instead, pass `--build-arg VUE_APP_WSS=wss://example.com/`.
 
+### Voice and video (STUN / TURN)
+
+Voice chat and webcams connect the browsers directly to each other with
+WebRTC. The server relays the connection setup over the WebSocket (`rtc`
+messages, stamped with the sender's id) and tells the browsers which STUN and
+TURN servers to use at `/rtc-config`.
+
+By default, Google's public STUN servers are used. That works for most home
+connections, but players behind strict (corporate or mobile carrier) firewalls
+need a TURN server, for example [coturn](https://github.com/coturn/coturn).
+Configure it with environment variables:
+
+- `STUN_URLS`: comma-separated STUN URLs (default: Google's STUN servers)
+- `TURN_URLS`: comma-separated TURN URLs, e.g.
+  `turn:turn.example.com:3478,turns:turn.example.com:5349`
+- either `TURN_SECRET`, the shared secret of coturn's `use-auth-secret`
+  option (short-lived credentials are generated for each browser, valid for
+  `TURN_TTL` seconds, default 12 hours),
+- or a fixed `TURN_USERNAME` and `TURN_CREDENTIAL`.
+
+```shell
+docker run -d -p 8080:8080 \
+  -e TURN_URLS=turn:turn.example.com:3478 \
+  -e TURN_SECRET=your-coturn-secret \
+  townsquare
+```
+
+A frontend that is hosted elsewhere fetches `/rtc-config` from its live session
+server. You can also build the ICE servers into the frontend instead with
+`VUE_APP_ICE_SERVERS` (a JSON array of `RTCIceServer` objects).
+
 ### Running without Docker
 
 Run `npm run build` in the project root, then start the server as described

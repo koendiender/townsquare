@@ -138,6 +138,61 @@
             >
               Vote history<em>[V]</em>
             </li>
+            <li class="headline">Voice &amp; Chat</li>
+            <li v-if="!voice.isJoined" @click="$store.$voice.join()">
+              Join voice
+              <em><font-awesome-icon icon="headphones" /></em>
+            </li>
+            <li v-else @click="$store.$voice.leave()">
+              Leave voice
+              <em><font-awesome-icon icon="phone-slash" /></em>
+            </li>
+            <li @click="toggleModal('voiceSettings')">
+              Voice &amp; video settings
+              <em><font-awesome-icon icon="sliders-h" /></em>
+            </li>
+            <li @click="$store.commit('voice/toggleChat')">Chat<em>[T]</em></li>
+            <template v-if="!session.isSpectator">
+              <li @click="toggleComms('isWhisperAllowed')">
+                Private conversations
+                <em>
+                  <font-awesome-icon
+                    :icon="[
+                      'fas',
+                      voice.comms.isWhisperAllowed ? 'check-square' : 'square'
+                    ]"
+                  />
+                </em>
+              </li>
+              <li @click="toggleComms('isSpectatorVoice')">
+                Spectators can talk
+                <em>
+                  <font-awesome-icon
+                    :icon="[
+                      'fas',
+                      voice.comms.isSpectatorVoice ? 'check-square' : 'square'
+                    ]"
+                  />
+                </em>
+              </li>
+              <li @click="toggleMuteAll">
+                {{
+                  isEveryoneMuted ? "Unmute all players" : "Mute all players"
+                }}
+                <em>
+                  <font-awesome-icon
+                    :icon="isEveryoneMuted ? 'microphone' : 'microphone-slash'"
+                  />
+                </em>
+              </li>
+              <li
+                v-if="voice.comms.rooms.length"
+                @click="$store.$voice.closeAllConversations()"
+              >
+                Call everyone to town
+                <em><font-awesome-icon icon="door-open" /></em>
+              </li>
+            </template>
             <li @click="leaveSession">
               Leave Session
               <em>{{ session.sessionId }}</em>
@@ -229,8 +284,18 @@ import { mapMutations, mapState } from "vuex";
 
 export default {
   computed: {
-    ...mapState(["grimoire", "session", "edition"]),
-    ...mapState("players", ["players"])
+    ...mapState(["grimoire", "session", "edition", "voice"]),
+    ...mapState("players", ["players"]),
+    seatedIds() {
+      return this.players.filter(({ id }) => id).map(({ id }) => id);
+    },
+    isEveryoneMuted() {
+      const { mutedIds } = this.voice.comms;
+      return (
+        this.seatedIds.length > 0 &&
+        this.seatedIds.every(id => mutedIds.includes(id))
+      );
+    }
   },
   data() {
     return {
@@ -238,6 +303,18 @@ export default {
     };
   },
   methods: {
+    toggleComms(key) {
+      if (this.session.isSpectator) return;
+      this.$store.commit("voice/updateComms", {
+        [key]: !this.voice.comms[key]
+      });
+    },
+    toggleMuteAll() {
+      if (this.session.isSpectator) return;
+      this.$store.commit("voice/updateComms", {
+        mutedIds: this.isEveryoneMuted ? [] : [...this.seatedIds]
+      });
+    },
     setBackground() {
       const background = prompt("Enter custom background URL");
       if (background || background === "") {
