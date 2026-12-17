@@ -8,7 +8,7 @@
 #     townsquare
 
 # --- build the frontend ---
-FROM node:24-alpine AS frontend
+FROM node:26-alpine AS frontend
 
 WORKDIR /build
 
@@ -24,7 +24,7 @@ ENV VUE_APP_WSS=$VUE_APP_WSS
 RUN npm run build
 
 # --- runtime: server + built frontend ---
-FROM node:24-alpine
+FROM node:26-alpine
 
 ENV NODE_ENV=production \
     PORT=8080 \
