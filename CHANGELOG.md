@@ -6,6 +6,7 @@
 - updated GitHub Actions (checkout, setup-node, pages deploy, changelog checker) to their latest versions and CI to Node 26
 - replaced the deprecated prom-client with its successor @prometheus-io/client, so the server now requires Node 22, 24 or >= 26
 - kept Sass on v1, because sass-loader does not support Sass v2 yet and `npm install` failed with it
+- the site is now deployed with the official GitHub Pages actions instead of pushing to a gh-pages branch
 
 ---
 
